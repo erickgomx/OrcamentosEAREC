@@ -18,7 +18,7 @@ import './produtora.css';
 
 const PRODUTORA_FONTS_ID = 'earec-produtora-fonts';
 const PRODUTORA_FONTS_HREF =
-  'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap';
+  'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap';
 const PRODUTORA_TITLE =
   'EA REC — Produtora Audiovisual & Fotografia de Alto Padrão | @earecmidia';
 

@@ -23,9 +23,9 @@ function RigStation({ rig, isMobile, reducedMotion }: RigStationProps) {
   }, [rig.id, modelVersion]);
 
   const posX = isMobile ? 0 : rig.worldPosition[0];
-  const posY = isMobile ? rig.worldPosition[1] + 0.35 : rig.worldPosition[1];
+  const posY = isMobile ? rig.worldPosition[1] + 0.85 : rig.worldPosition[1];
   const posZ = rig.worldPosition[2];
-  const scaleFactor = isMobile ? 0.72 : 1.05;
+  const scaleFactor = isMobile ? 0.64 : 1.05;
 
   useFrame((state, delta) => {
     // Keep visible during preloader GPU compile, then cull when camera is far away
@@ -44,18 +44,29 @@ function RigStation({ rig, isMobile, reducedMotion }: RigStationProps) {
 
     if (spinRef.current) {
       const baseYaw = rig.baseRotationY ?? 0;
-      // On mobile, lock the 3D rig at its canonical front angle until the user scrolls
+      const deltaY = experienceState.cameraWaypoint.y - posY;
+      const dir = rig.index % 2 === 0 ? 1 : -1;
+      const motionScale = reducedMotion ? 0.35 : 1;
+      const scrollRotY =
+        THREE.MathUtils.clamp(deltaY * 0.42 * dir, -1.55, 1.55) * motionScale;
+      const scrollRotX =
+        THREE.MathUtils.clamp(deltaY * 0.06, -0.22, 0.22) * motionScale;
+      const scrollRotZ =
+        THREE.MathUtils.clamp(deltaY * -0.025 * dir, -0.09, 0.09) * motionScale;
+
       const targetRotY = isMobile
-        ? baseYaw
+        ? baseYaw + scrollRotY
         : baseYaw +
-          Math.sin(t * 0.65 + rig.index * 1.1) * 0.12 +
-          (experienceState.cameraWaypoint.y - posY) * 0.12 +
-          experienceState.smoothedMouse.x * 0.38;
+          scrollRotY +
+          Math.sin(t * 0.65 + rig.index * 1.1) * 0.1 +
+          experienceState.smoothedMouse.x * 0.36;
       const targetRotX = isMobile
-        ? 0.08
+        ? 0.08 + scrollRotX
         : 0.12 +
-          Math.sin(t * 0.6 + rig.index) * 0.06 -
-          experienceState.smoothedMouse.y * 0.22;
+          scrollRotX +
+          Math.sin(t * 0.6 + rig.index) * 0.05 -
+          experienceState.smoothedMouse.y * 0.2;
+      const targetRotZ = scrollRotZ;
 
       spinRef.current.rotation.y = THREE.MathUtils.lerp(
         spinRef.current.rotation.y,
@@ -65,6 +76,11 @@ function RigStation({ rig, isMobile, reducedMotion }: RigStationProps) {
       spinRef.current.rotation.x = THREE.MathUtils.lerp(
         spinRef.current.rotation.x,
         targetRotX,
+        lambda
+      );
+      spinRef.current.rotation.z = THREE.MathUtils.lerp(
+        spinRef.current.rotation.z,
+        targetRotZ,
         lambda
       );
     }

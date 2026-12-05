@@ -507,10 +507,10 @@ export function ParticlesField() {
     const distance = Math.max(1, cam.position.z - LOGO_Z);
     const visibleH = 2 * distance * Math.tan(THREE.MathUtils.degToRad(cam.fov * 0.5));
     const visibleW = visibleH * cam.aspect;
-    const logoWidth = Math.min(visibleW * (isMobile ? 0.88 : 0.52), 5.2);
+    const logoWidth = Math.min(visibleW * (isMobile ? 0.62 : 0.34), 3.25);
     const logoH = logoWidth / LOGO_ASPECT;
     // Center the mark in the upper band, keeping clear of the fixed header
-    const logoY = Math.min(visibleH * 0.5 * 0.56, visibleH * 0.5 * 0.8 - logoH * 0.5);
+    const logoY = Math.min(visibleH * 0.5 * 0.54, visibleH * 0.5 * 0.78 - logoH * 0.5);
     const elapsedTime = reducedMotion
       ? state.clock.elapsedTime * 0.25
       : state.clock.elapsedTime;
@@ -530,7 +530,7 @@ export function ParticlesField() {
     const mat = materialRef.current;
     if (!mat) return;
     const u = mat.uniforms;
-    const logoPointScale = isMobile ? 0.0068 : 0.0052;
+    const logoPointScale = isMobile ? 0.0085 : 0.0068;
 
     state.gl.getDrawingBufferSize(drawSize);
 

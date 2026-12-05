@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowDown, Camera, ChevronDown } from 'lucide-react';
+import { ArrowDown, ChevronDown } from 'lucide-react';
 import { HARDWARE_RIGS } from '../../data/portfolioData';
 import { navigateToSection } from '../../hooks/useExperienceStore';
 import { usePreloaderStore } from '../../utils/assetPreloader';
@@ -48,7 +48,7 @@ export function NarrativeTexts() {
       <section
         id="act-portal"
         aria-label="Abertura EA REC"
-        className="relative min-h-[100svh] flex flex-col items-center justify-start px-5 sm:px-6 text-center pt-[30vh] md:pt-[35vh] pb-16"
+        className="relative min-h-[100svh] flex flex-col items-center justify-start px-5 sm:px-6 text-center pt-[28vh] md:pt-[34vh] pb-16"
       >
         <div className="relative flex flex-col items-center">
           {/* Ultra-diffused dark scrim behind hero typography so the dissolving logo never clashes */}
@@ -61,27 +61,30 @@ export function NarrativeTexts() {
             }}
           />
 
-          <h1 className="type-hero text-white max-w-[15ch] sm:max-w-5xl">
+          <h1 className="type-hero font-display font-light text-white/70 max-w-[18ch] sm:max-w-5xl">
             <span
               data-reveal="mask"
               style={{ '--reveal-delay': '60ms' } as CSSProperties}
               className={`block [text-shadow:0_6px_32px_rgba(3,3,3,0.92),0_2px_12px_rgba(3,3,3,0.85)] ${heroRevealClass}`}
             >
-              IMAGEM DE CINEMA
+              Imagem de{' '}
+              <span className="font-serif italic font-normal text-white">
+                cinema
+              </span>
             </span>
             <span
               data-reveal="mask"
               style={{ '--reveal-delay': '200ms' } as CSSProperties}
-              className={`block text-[#FF0829] [text-shadow:0_6px_34px_rgba(3,3,3,0.92),0_0_28px_rgba(255,8,41,0.38)] ${heroRevealClass}`}
+              className={`block [text-shadow:0_6px_32px_rgba(3,3,3,0.92),0_2px_12px_rgba(3,3,3,0.85)] ${heroRevealClass}`}
             >
-              PARA MARCAS E HISTÓRIAS
+              para marcas e histórias<span className="text-[#FF0829]">.</span>
             </span>
           </h1>
 
           <p
             data-reveal
             style={{ '--reveal-delay': '360ms' } as CSSProperties}
-            className={`type-lead mt-6 max-w-[38rem] [text-shadow:0_2px_16px_rgba(3,3,3,0.95)] ${heroRevealClass}`}
+            className={`mt-5 max-w-[33rem] text-[0.94rem] sm:text-[1.02rem] leading-[1.65] text-white/60 [text-shadow:0_2px_16px_rgba(3,3,3,0.95)] ${heroRevealClass}`}
           >
             Filmes comerciais, fotografia editorial e imagens aéreas com drone. Elevamos o nível
             visual da sua empresa e eternizamos seus maiores momentos com acabamento de alto padrão.
@@ -91,9 +94,9 @@ export function NarrativeTexts() {
         <div
           data-reveal
           style={{ '--reveal-delay': '500ms' } as CSSProperties}
-          className={`mt-10 sm:mt-12 flex flex-col items-center gap-3 ${heroRevealClass}`}
+          className={`mt-8 sm:mt-10 flex flex-col items-center gap-2.5 ${heroRevealClass}`}
         >
-          <div className="type-eyebrow inline-flex items-center gap-2.5 px-5 py-3 rounded-full bg-[#0E0D0C]/90 border border-[#FF0829]/45 backdrop-blur-md shadow-[0_0_28px_rgba(255,8,41,0.22)] text-[0.72rem] sm:text-[0.8rem] font-semibold text-white">
+          <div className="type-eyebrow inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[#0E0D0C]/90 border border-[#FF0829]/45 backdrop-blur-md shadow-[0_0_28px_rgba(255,8,41,0.22)] text-[0.68rem] sm:text-[0.74rem] font-semibold text-white">
             <span className="w-2 h-2 rounded-full bg-[#FF0829] animate-rec-pulse" />
             <span>Role para ver como trabalhamos</span>
           </div>
@@ -110,43 +113,54 @@ export function NarrativeTexts() {
           const nextLabel =
             HARDWARE_RIGS[idx + 1]?.name ?? 'Pós-Produção';
 
+          const [brand, ...rest] = rig.name.split(' ');
+          const model = rest.join(' ');
+
           return (
             <div
               key={rig.id}
               id={rig.sectionAnchorId}
-              className="min-h-[96svh] flex items-end md:items-center py-12 sm:py-20 px-4 sm:px-8 lg:px-16"
+              className="min-h-[100svh] flex items-end md:items-center pt-[48svh] pb-8 md:py-20 px-4 sm:px-8 md:pl-12 md:pr-28 lg:pl-16 lg:pr-36"
             >
               <div className="max-w-7xl mx-auto w-full flex">
                 <div
                   data-reveal={isLeftModel ? 'slide-left' : 'slide-right'}
-                  className={`pointer-events-auto w-full md:w-[46%] lg:w-[40%] bg-[#0B0A09]/92 border border-white/10 rounded-2xl p-5 sm:p-7 shadow-2xl ${
+                  className={`pointer-events-auto w-full md:w-[340px] lg:w-[360px] bg-[#090808]/95 border border-white/[0.08] rounded-2xl p-5 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75)] ${
                     isLeftModel ? 'md:ml-auto' : 'md:mr-auto'
                   }`}
                 >
                   <div
                     data-stagger
                     style={{ '--stagger-delay': '80ms' } as CSSProperties}
-                    className="type-eyebrow flex items-center justify-between gap-3 text-[#FF3852]"
+                    className="flex items-center justify-between gap-3 font-mono text-[10px] tracking-[0.2em] uppercase text-white/50"
                   >
-                    <span className="inline-flex items-center gap-1.5 min-w-0">
-                      <Camera className="w-3.5 h-3.5 shrink-0" />
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF0829] shrink-0" />
                       <span className="truncate">{rig.pillar}</span>
                     </span>
-                    <span className="text-[#9E988E] shrink-0">0{idx + 1} / 03</span>
+                    <span className="text-white/30 shrink-0 tabular-nums">
+                      0{idx + 1} / 03
+                    </span>
                   </div>
 
                   <h2
                     data-stagger
                     style={{ '--stagger-delay': '160ms' } as CSSProperties}
-                    className="type-title mt-3 text-white"
+                    className="mt-3 text-[1.7rem] sm:text-[1.95rem] leading-[1.1] tracking-[-0.02em] font-display font-light text-white/75"
                   >
-                    {rig.name}
+                    {brand}{' '}
+                    {model ? (
+                      <span className="font-serif italic font-normal text-white">
+                        {model}
+                      </span>
+                    ) : null}
+                    <span className="text-[#FF0829]">.</span>
                   </h2>
 
                   <p
                     data-stagger
                     style={{ '--stagger-delay': '240ms' } as CSSProperties}
-                    className="mt-3 text-sm sm:text-[0.95rem] text-[#B3ADA3] leading-relaxed"
+                    className="mt-2.5 text-[0.875rem] sm:text-[0.92rem] leading-relaxed font-light text-white/60"
                   >
                     {rig.description}
                   </p>
@@ -154,15 +168,17 @@ export function NarrativeTexts() {
                   <ul
                     data-stagger
                     style={{ '--stagger-delay': '320ms' } as CSSProperties}
-                    className="mt-5 flex flex-wrap gap-2"
+                    className="mt-4 pt-3.5 border-t border-white/[0.07] flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] tracking-[0.12em] uppercase text-white/70"
                     aria-label="Especificações"
                   >
-                    {rig.specs.map((spec) => (
-                      <li
-                        key={spec}
-                        className="px-2.5 py-1.5 rounded-md bg-white/[0.06] border border-white/10 font-mono text-[11px] leading-none text-[#F5F3F1]"
-                      >
-                        {spec}
+                    {rig.specs.map((spec, specIdx) => (
+                      <li key={spec} className="inline-flex items-center gap-2">
+                        {specIdx > 0 && (
+                          <span aria-hidden="true" className="text-white/25">
+                            ·
+                          </span>
+                        )}
+                        <span>{spec}</span>
                       </li>
                     ))}
                   </ul>
@@ -170,16 +186,15 @@ export function NarrativeTexts() {
                   <div
                     data-stagger
                     style={{ '--stagger-delay': '400ms' } as CSSProperties}
-                    className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between gap-3"
+                    className="mt-3.5 flex items-center justify-end"
                   >
-                    <span className="type-eyebrow text-[#9E988E]">Explore em 3D • Arraste para girar</span>
                     <button
                       type="button"
                       onClick={() => navigateToSection(nextAnchorId)}
-                      className="type-eyebrow inline-flex items-center gap-1.5 py-2 text-white hover:text-[#FF0829] transition-colors"
+                      className="inline-flex items-center gap-1.5 py-1 font-mono text-[10px] tracking-[0.18em] uppercase text-white/45 hover:text-white transition-colors"
                     >
                       <span>{nextLabel}</span>
-                      <ArrowDown className="w-3.5 h-3.5 text-[#FF0829]" />
+                      <ArrowDown className="w-3 h-3 text-[#FF0829]" />
                     </button>
                   </div>
                 </div>
