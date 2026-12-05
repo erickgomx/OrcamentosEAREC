@@ -50,31 +50,43 @@ export function NarrativeTexts() {
         aria-label="Abertura EA REC"
         className="relative min-h-[100svh] flex flex-col items-center justify-start px-5 sm:px-6 text-center pt-[30vh] md:pt-[35vh] pb-16"
       >
-        <h1 className="type-hero text-white max-w-[15ch] sm:max-w-5xl">
-          <span
-            data-reveal="mask"
-            style={{ '--reveal-delay': '60ms' } as CSSProperties}
-            className={`block ${heroRevealClass}`}
-          >
-            IMAGEM DE CINEMA
-          </span>
-          <span
-            data-reveal="mask"
-            style={{ '--reveal-delay': '200ms' } as CSSProperties}
-            className={`block text-[#FF0829] drop-shadow-[0_0_28px_rgba(255,8,41,0.4)] ${heroRevealClass}`}
-          >
-            PARA MARCAS E HISTÓRIAS
-          </span>
-        </h1>
+        <div className="relative flex flex-col items-center">
+          {/* Ultra-diffused dark scrim behind hero typography so the dissolving logo never clashes */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-x-20 -inset-y-16 sm:-inset-x-32 sm:-inset-y-24 -z-10 blur-3xl"
+            style={{
+              background:
+                'radial-gradient(ellipse 65% 58% at 50% 48%, rgba(3,3,3,0.95) 0%, rgba(3,3,3,0.78) 34%, rgba(3,3,3,0.42) 58%, rgba(3,3,3,0.12) 78%, rgba(3,3,3,0) 100%)',
+            }}
+          />
 
-        <p
-          data-reveal
-          style={{ '--reveal-delay': '360ms' } as CSSProperties}
-          className={`type-lead mt-6 max-w-[38rem] ${heroRevealClass}`}
-        >
-          Filmes comerciais, fotografia editorial e imagens aéreas com drone. Elevamos o nível
-          visual da sua empresa e eternizamos seus maiores momentos com acabamento de alto padrão.
-        </p>
+          <h1 className="type-hero text-white max-w-[15ch] sm:max-w-5xl">
+            <span
+              data-reveal="mask"
+              style={{ '--reveal-delay': '60ms' } as CSSProperties}
+              className={`block [text-shadow:0_6px_32px_rgba(3,3,3,0.92),0_2px_12px_rgba(3,3,3,0.85)] ${heroRevealClass}`}
+            >
+              IMAGEM DE CINEMA
+            </span>
+            <span
+              data-reveal="mask"
+              style={{ '--reveal-delay': '200ms' } as CSSProperties}
+              className={`block text-[#FF0829] [text-shadow:0_6px_34px_rgba(3,3,3,0.92),0_0_28px_rgba(255,8,41,0.38)] ${heroRevealClass}`}
+            >
+              PARA MARCAS E HISTÓRIAS
+            </span>
+          </h1>
+
+          <p
+            data-reveal
+            style={{ '--reveal-delay': '360ms' } as CSSProperties}
+            className={`type-lead mt-6 max-w-[38rem] [text-shadow:0_2px_16px_rgba(3,3,3,0.95)] ${heroRevealClass}`}
+          >
+            Filmes comerciais, fotografia editorial e imagens aéreas com drone. Elevamos o nível
+            visual da sua empresa e eternizamos seus maiores momentos com acabamento de alto padrão.
+          </p>
+        </div>
 
         <div
           data-reveal
@@ -107,7 +119,7 @@ export function NarrativeTexts() {
               <div className="max-w-7xl mx-auto w-full flex">
                 <div
                   data-reveal={isLeftModel ? 'slide-left' : 'slide-right'}
-                  className={`pointer-events-auto w-full md:w-[46%] lg:w-[40%] bg-[#0E0D0C]/80 backdrop-blur-xl border border-white/10 rounded-2xl p-5 sm:p-7 shadow-2xl ${
+                  className={`pointer-events-auto w-full md:w-[46%] lg:w-[40%] bg-[#0B0A09]/92 border border-white/10 rounded-2xl p-5 sm:p-7 shadow-2xl ${
                     isLeftModel ? 'md:ml-auto' : 'md:mr-auto'
                   }`}
                 >

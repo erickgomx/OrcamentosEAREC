@@ -25,7 +25,7 @@ function StudioEnvironment() {
     const roomEnv = new RoomEnvironment();
     const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.85;
+    scene.environmentIntensity = 1.1;
 
     return () => {
       scene.environment = null;
@@ -300,9 +300,9 @@ export function SceneContainer() {
         <fogExp2 attach="fog" args={['#030303', 0.018]} />
 
         <StudioEnvironment />
-        <ambientLight intensity={0.45} />
-        <directionalLight position={[4, 6, 8]} intensity={1.8} color="#ffffff" />
-        <directionalLight position={[-6, -2, 5]} intensity={0.9} color="#F5F3F1" />
+        <ambientLight intensity={0.55} />
+        <directionalLight position={[4, 6, 8]} intensity={2.1} color="#ffffff" />
+        <directionalLight position={[-6, -2, 5]} intensity={1.1} color="#F5F3F1" />
 
         <VerticalCameraChoreography />
         <ParticlesField />

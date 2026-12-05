@@ -1,37 +1,14 @@
-import { useEffect, useState } from 'react';
-import gsap from 'gsap';
 import { ArrowUpRight, Instagram } from 'lucide-react';
 import {
   BRAND_CONTACT,
   buildWhatsAppBudgetUrl,
   navigateToBudgetCategories,
 } from '../../data/portfolioData';
-import { experienceState } from '../../hooks/useExperienceStore';
 
 export function Header() {
-  const [isLogoExpanded, setIsLogoExpanded] = useState(false);
-
-  useEffect(() => {
-    const checkScroll = () => {
-      const expanded =
-        experienceState.scrollY > 40 || experienceState.scrollProgress > 0.015;
-      setIsLogoExpanded((prev) => (prev === expanded ? prev : expanded));
-    };
-
-    checkScroll();
-    gsap.ticker.add(checkScroll);
-    return () => {
-      gsap.ticker.remove(checkScroll);
-    };
-  }, []);
-
   return (
     <header className="fixed top-0 left-0 right-0 z-40 px-4 sm:px-8 py-4 pointer-events-none">
-      <div
-        className={`max-w-7xl mx-auto flex items-center gap-4 transition-all duration-300 ${
-          isLogoExpanded ? 'justify-center sm:justify-end' : 'justify-end'
-        }`}
-      >
+      <div className="max-w-7xl mx-auto flex items-center justify-center gap-4">
         {/* Actions: Instagram + Budget CTA */}
         <div className="pointer-events-auto flex items-center gap-2.5">
           <a

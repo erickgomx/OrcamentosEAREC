@@ -15,9 +15,6 @@ interface RigStationProps {
 function RigStation({ rig, isMobile, reducedMotion }: RigStationProps) {
   const stationGroupRef = useRef<THREE.Group>(null);
   const spinRef = useRef<THREE.Group>(null);
-  const ringRef = useRef<THREE.Mesh>(null);
-  const keyLightRef = useRef<THREE.PointLight>(null);
-  const rimLightRef = useRef<THREE.PointLight>(null);
 
   const { isReady, modelVersion } = usePreloaderStore();
 
@@ -34,16 +31,9 @@ function RigStation({ rig, isMobile, reducedMotion }: RigStationProps) {
     // Keep visible during preloader GPU compile, then cull when camera is far away
     const distY = Math.abs(experienceState.cameraWaypoint.y - posY);
     const shouldRender = !isReady || distY < 5.8;
-    const shouldLight = !isReady || distY < 4.5;
 
     if (stationGroupRef.current) {
       stationGroupRef.current.visible = shouldRender;
-    }
-    if (keyLightRef.current) {
-      keyLightRef.current.visible = shouldLight;
-    }
-    if (rimLightRef.current) {
-      rimLightRef.current.visible = shouldLight;
     }
 
     if (!shouldRender) return;
@@ -78,39 +68,10 @@ function RigStation({ rig, isMobile, reducedMotion }: RigStationProps) {
         lambda
       );
     }
-
-    if (ringRef.current) {
-      ringRef.current.rotation.z = t * 0.3;
-    }
   });
 
   return (
     <group ref={stationGroupRef} position={[posX, posY, posZ]} scale={scaleFactor}>
-      <pointLight
-        ref={keyLightRef}
-        position={[1.5, 1.8, 2.5]}
-        intensity={14}
-        distance={9}
-        color="#ffffff"
-      />
-      <pointLight
-        ref={rimLightRef}
-        position={[-1.8, -1.2, 1.8]}
-        intensity={8}
-        distance={8}
-        color="#FF0829"
-      />
-
-      <mesh ref={ringRef} position={[0, -1.42, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.5, 0.015, 12, 72]} />
-        <meshStandardMaterial
-          color="#FF0829"
-          emissive="#FF1E1E"
-          emissiveIntensity={2.0}
-          toneMapped={false}
-        />
-      </mesh>
-
       <group ref={spinRef} rotation={[0, rig.baseRotationY ?? 0, 0]}>
         {preloadedScene ? (
           <primitive object={preloadedScene} dispose={null} />
