@@ -324,16 +324,15 @@ function sampleEaRecLogoPoints(count: number, rng: () => number): SampledLogoPoi
 }
 
 /**
- * Rasterizes the official EA•REC vector paths onto an ultra-crisp 2048px offscreen
+ * Rasterizes the official EA•REC vector paths onto a high-res offscreen
  * canvas texture so the Hero opens with the authentic solid mark before dissolving.
  */
-function createEaRecLogoTexture(): THREE.CanvasTexture | null {
+function createEaRecLogoTexture(canvasW = 2048): THREE.CanvasTexture | null {
   if (typeof document === 'undefined' || typeof Path2D === 'undefined') {
     return null;
   }
 
   const { viewBox, ea, recR, recE, recC, recDot } = EA_REC_LOGO_PATHS;
-  const canvasW = 2048;
   const canvasH = Math.max(128, Math.round(canvasW / LOGO_ASPECT));
   const canvas = document.createElement('canvas');
   canvas.width = canvasW;
@@ -380,7 +379,7 @@ function createEaRecLogoTexture(): THREE.CanvasTexture | null {
 export function ParticlesField() {
   const { isMobile, reducedMotion } = useExperienceStore();
   const count = isMobile
-    ? Math.min(PERF_PARTICLES[PERF_TIER], 2400)
+    ? Math.min(PERF_PARTICLES[PERF_TIER], 900)
     : PERF_PARTICLES[PERF_TIER];
   const logoMeshRef = useRef<THREE.Mesh | null>(null);
   const logoMaterialRef = useRef<THREE.ShaderMaterial | null>(null);
@@ -390,7 +389,10 @@ export function ParticlesField() {
   const smoothedProgressRef = useRef(0);
   const smoothedGatherRef = useRef(0);
 
-  const logoTexture = useMemo(() => createEaRecLogoTexture(), []);
+  const logoTexture = useMemo(
+    () => createEaRecLogoTexture(isMobile ? 1024 : 2048),
+    [isMobile]
+  );
   const planeGeometry = useMemo(
     () => new THREE.PlaneGeometry(1, 1 / LOGO_ASPECT),
     []

@@ -54,7 +54,7 @@ export function NarrativeTexts() {
           {/* Ultra-diffused dark scrim behind hero typography so the dissolving logo never clashes */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-20 -inset-y-16 sm:-inset-x-32 sm:-inset-y-24 -z-10 blur-3xl"
+            className="pointer-events-none absolute -inset-x-20 -inset-y-16 sm:-inset-x-32 sm:-inset-y-24 -z-10 md:blur-3xl"
             style={{
               background:
                 'radial-gradient(ellipse 65% 58% at 50% 48%, rgba(3,3,3,0.95) 0%, rgba(3,3,3,0.78) 34%, rgba(3,3,3,0.42) 58%, rgba(3,3,3,0.12) 78%, rgba(3,3,3,0) 100%)',

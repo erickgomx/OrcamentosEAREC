@@ -389,7 +389,8 @@ export function startBackgroundSequencePreload(): void {
     url: string;
   }
 
-  const frameStride = PERF_TIER === 'low' ? 3 : PERF_TIER === 'mid' ? 2 : 1;
+  const isSmallViewport = typeof window !== 'undefined' && window.innerWidth < 768;
+  const frameStride = isSmallViewport || PERF_TIER === 'low' ? 3 : PERF_TIER === 'mid' ? 2 : 1;
   const jobs: SequenceJob[] = [];
   for (let i = 1; i < scrollPools.timeline.count; i += frameStride) {
     jobs.push({
@@ -479,7 +480,8 @@ export function startAssetPreload(): Promise<void> {
     updateItemStatus('scroll-timeline', 'loading');
     updateItemStatus('scroll-scopes', 'loading');
 
-    const frameStride = PERF_TIER === 'low' ? 3 : PERF_TIER === 'mid' ? 2 : 1;
+    const isSmallViewport = typeof window !== 'undefined' && window.innerWidth < 768;
+  const frameStride = isSmallViewport || PERF_TIER === 'low' ? 3 : PERF_TIER === 'mid' ? 2 : 1;
 
     interface SequenceJob {
       kind: 'timeline' | 'scopes';

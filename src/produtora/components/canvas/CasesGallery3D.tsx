@@ -64,10 +64,15 @@ void main() {
   vec2 warpedUv = clamp(uv + vec2(disp * velWarp, disp * velWarp * 0.6), 0.001, 0.999);
 
   float rgbShift = velWarp * 0.45;
-  float r = texture2D(uTexture, clamp(warpedUv + vec2(rgbShift, 0.0), 0.001, 0.999)).r;
-  float g = texture2D(uTexture, warpedUv).g;
-  float b = texture2D(uTexture, clamp(warpedUv - vec2(rgbShift, 0.0), 0.001, 0.999)).b;
-  vec3 videoColor = vec3(r, g, b);
+  vec3 videoColor;
+  if (rgbShift < 0.0005) {
+    videoColor = texture2D(uTexture, warpedUv).rgb;
+  } else {
+    float r = texture2D(uTexture, clamp(warpedUv + vec2(rgbShift, 0.0), 0.001, 0.999)).r;
+    float g = texture2D(uTexture, warpedUv).g;
+    float b = texture2D(uTexture, clamp(warpedUv - vec2(rgbShift, 0.0), 0.001, 0.999)).b;
+    videoColor = vec3(r, g, b);
+  }
 
   // Full native brightness on center focused card; softer dimming on background spiral cards
   float brightness = mix(0.45, 1.0, clamp(uFocus + uHover * 0.3, 0.0, 1.0));
@@ -298,12 +303,14 @@ function SpiralVideoCard({
     const scaleTarget = 0.86 + focus * 0.14 + hoverValueRef.current * 0.04;
     mesh.scale.setScalar(THREE.MathUtils.lerp(mesh.scale.x, scaleTarget, lambda));
 
+    const activateDist = isMobile ? 9 : 14;
+    const activateRel = isMobile ? 1.15 : 1.8;
     // Lazy-activate video streaming only when user scrolls near the gallery
     if (
       !videoActivatedRef.current &&
       isPreloaderReady &&
-      (distFromGalleryY < 14 || experienceState.scrollProgress > 0.28) &&
-      (index <= 1 || Math.abs(rel) < 1.8)
+      (distFromGalleryY < activateDist || experienceState.scrollProgress > 0.28) &&
+      (index <= (isMobile ? 0 : 1) || Math.abs(rel) < activateRel)
     ) {
       videoActivatedRef.current = true;
       setVideoActivated(true);

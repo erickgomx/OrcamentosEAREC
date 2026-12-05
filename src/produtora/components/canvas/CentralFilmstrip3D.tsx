@@ -147,7 +147,10 @@ export function CentralFilmstrip3D() {
 
   const stripGeometry = useMemo(() => {
     const width = isMobile ? 0.85 : 1.18;
-    const isLightTier = isMobile || PERF_TIER !== 'high';
+    if (isMobile) {
+      return new THREE.PlaneGeometry(width, 50, 6, 80);
+    }
+    const isLightTier = PERF_TIER !== 'high';
     return new THREE.PlaneGeometry(
       width,
       50,

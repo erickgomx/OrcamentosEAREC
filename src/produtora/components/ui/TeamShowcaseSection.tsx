@@ -384,7 +384,7 @@ export function TeamShowcaseSection() {
                         {/* Soft ambient cinema rim light behind frameless PNG cutout */}
                         <div
                           aria-hidden="true"
-                          className="absolute inset-x-8 inset-y-8 rounded-full bg-[#FF0829]/15 blur-3xl opacity-75 pointer-events-none"
+                          className="hidden md:block absolute inset-x-8 inset-y-8 rounded-full bg-[#FF0829]/15 blur-3xl opacity-75 pointer-events-none"
                         />
                         <img
                           src={chapter.imageUrl}
@@ -393,7 +393,7 @@ export function TeamShowcaseSection() {
                           height={1280}
                           loading="eager"
                           decoding="async"
-                          className="relative h-full w-auto max-w-none object-contain select-none drop-shadow-[0_24px_45px_rgba(0,0,0,0.85)]"
+                          className="relative h-full w-auto max-w-none object-contain select-none md:drop-shadow-[0_24px_45px_rgba(0,0,0,0.85)]"
                           style={{
                             transform: 'scale(1.08)',
                             transformOrigin: 'bottom center',
@@ -409,7 +409,7 @@ export function TeamShowcaseSection() {
                         {/* Subtle Red Rim Aura */}
                         <div
                           aria-hidden="true"
-                          className="absolute -inset-3 rounded-3xl bg-[#FF0829]/15 blur-2xl opacity-75 pointer-events-none"
+                          className="hidden md:block absolute -inset-3 rounded-3xl bg-[#FF0829]/15 blur-2xl opacity-75 pointer-events-none"
                         />
 
                         <div className="relative w-[215px] sm:w-[235px] md:w-[250px] h-[31vh] min-h-[205px] sm:h-[33vh] md:h-[34vh] max-h-[300px] mx-auto rounded-2xl overflow-hidden border border-white/15 bg-[#0E0D0C] shadow-[0_24px_70px_rgba(0,0,0,0.85)]">

@@ -81,7 +81,7 @@ function PhotoCard({
       type="button"
       onClick={() => onSelect(photo)}
       aria-label={`Ampliar foto ${photo.title}`}
-      className={`group relative shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#0E0D0C] text-left shadow-[0_18px_45px_rgba(0,0,0,0.65)] transition-colors duration-300 hover:border-[#FF0829]/80 focus-visible:outline-none ${sizeClasses}`}
+      className={`group relative shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#0E0D0C] text-left md:shadow-[0_18px_45px_rgba(0,0,0,0.65)] transition-colors duration-300 hover:border-[#FF0829]/80 focus-visible:outline-none ${sizeClasses}`}
     >
       {!loaded && (
         <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#141312] to-[#070707] animate-pulse">
@@ -120,7 +120,7 @@ function CategorySequencePlaque({
   count: number;
 }) {
   return (
-    <div className="shrink-0 h-[22vh] min-h-[144px] max-h-[255px] w-44 sm:w-52 rounded-xl border border-[#FF0829]/35 bg-gradient-to-br from-[#140709]/95 via-[#0E0D0C]/95 to-[#050505]/95 backdrop-blur-md p-4 sm:p-5 flex flex-col justify-between shadow-[0_18px_45px_rgba(0,0,0,0.65)]">
+    <div className="shrink-0 h-[22vh] min-h-[144px] max-h-[255px] w-44 sm:w-52 rounded-xl border border-[#FF0829]/35 bg-gradient-to-br from-[#140709]/95 via-[#0E0D0C]/95 to-[#050505]/95 backdrop-blur-md p-4 sm:p-5 flex flex-col justify-between md:shadow-[0_18px_45px_rgba(0,0,0,0.65)]">
       <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.2em] text-[#FF0829] uppercase">
         <span>{indexLabel}</span>
         <span className="w-1.5 h-1.5 rounded-full bg-[#FF0829] animate-rec-pulse" />
@@ -351,6 +351,9 @@ export function PhotoShowcaseSection() {
         const item = items[i];
         const { el, center, lastU } = item;
         const screenCenter = center + shiftX;
+        if (screenCenter < -vpWidth * 0.65 || screenCenter > vpWidth * 1.65) {
+          continue;
+        }
         const u = Math.max(-1.35, Math.min(1.35, (screenCenter - vpCenter) / halfSpan));
         if (!Number.isNaN(lastU) && Math.abs(u - lastU) < 0.002 && (isCompact || !velChanged)) {
           continue;

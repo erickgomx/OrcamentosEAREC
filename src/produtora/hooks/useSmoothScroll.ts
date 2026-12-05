@@ -74,7 +74,7 @@ export function useSmoothScroll(): void {
 
     const IDLE_DELAY_MS = 5000;
 
-    if (!mediaMotion.matches) {
+    if (!mediaMotion.matches && !mediaMobile.matches) {
       lenis = new Lenis({
         lerp: 0.065,
         smoothWheel: true,
@@ -218,6 +218,8 @@ export function useSmoothScroll(): void {
             autoScrollY + targetSpeedPxPerSec * easeBlend * dt
           );
           window.scrollTo({ top: autoScrollY, behavior: 'auto' });
+          const progress = maxScroll > 0 ? autoScrollY / maxScroll : 0;
+          updateScrollMetrics(autoScrollY, progress, targetSpeedPxPerSec * easeBlend * 0.016);
         } else {
           autoCruiseBlend = 0;
           autoScrollY = null;
@@ -377,6 +379,9 @@ export function useSmoothScroll(): void {
     lenisRef.current?.resize();
     refreshSectionAnchors();
     updateScrollMetrics(0, 0, 0);
+    if (!lenisRef.current) {
+      window.dispatchEvent(new Event('scroll'));
+    }
 
     const rafId = requestAnimationFrame(() => {
       refreshSectionAnchors();
