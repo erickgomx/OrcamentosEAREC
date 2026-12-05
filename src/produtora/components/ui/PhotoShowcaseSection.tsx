@@ -239,6 +239,8 @@ export function PhotoShowcaseSection() {
     let startX = 0;
     let startY = 0;
     let lastX = 0;
+    let lastMoveTime = 0;
+    let clearDragTimer: number | null = null;
 
     const measureTracks = () => {
       refreshSectionAnchors();
@@ -294,12 +296,17 @@ export function PhotoShowcaseSection() {
 
     const onTouchStart = (e: TouchEvent) => {
       if (window.innerWidth >= 768 || e.touches.length !== 1) return;
+      if (clearDragTimer !== null) {
+        window.clearTimeout(clearDragTimer);
+        clearDragTimer = null;
+      }
       const t = e.touches[0];
       isTouching = true;
       isHorizontalSwipe = null;
       startX = t.clientX;
       startY = t.clientY;
       lastX = t.clientX;
+      lastMoveTime = performance.now();
       touchVelProgress = 0;
       wasDraggedRef.current = false;
     };
@@ -309,29 +316,49 @@ export function PhotoShowcaseSection() {
       const t = e.touches[0];
       const totalDx = t.clientX - startX;
       const totalDy = t.clientY - startY;
-      if (isHorizontalSwipe === null && Math.hypot(totalDx, totalDy) > 6) {
-        isHorizontalSwipe = Math.abs(totalDx) > Math.abs(totalDy);
+
+      if (isHorizontalSwipe === null && (Math.abs(totalDx) > 10 || Math.abs(totalDy) > 10)) {
+        isHorizontalSwipe = Math.abs(totalDx) > Math.abs(totalDy) * 1.15;
       }
-      if (isHorizontalSwipe) {
+
+      if (isHorizontalSwipe === false) {
+        touchVelProgress = 0;
+        lastX = t.clientX;
+        return;
+      }
+
+      if (isHorizontalSwipe === true) {
+        if (e.cancelable) e.preventDefault();
         wasDraggedRef.current = true;
         const dx = t.clientX - lastX;
-        const dragSpan = Math.max(700, overflow1 * 0.65);
+        const dragSpan = Math.max(600, overflow1 * 0.58);
         const deltaP = -dx / dragSpan;
         touchOffsetProgress += deltaP;
-        touchVelProgress = deltaP;
+        const clampedDelta = Math.max(-0.035, Math.min(0.035, deltaP));
+        touchVelProgress = touchVelProgress * 0.65 + clampedDelta * 0.35;
+        lastMoveTime = performance.now();
       }
       lastX = t.clientX;
     };
 
     const onTouchEnd = () => {
+      if (performance.now() - lastMoveTime > 80 || isHorizontalSwipe !== true) {
+        touchVelProgress = 0;
+      }
       isTouching = false;
       isHorizontalSwipe = null;
+      if (wasDraggedRef.current) {
+        clearDragTimer = window.setTimeout(() => {
+          wasDraggedRef.current = false;
+          clearDragTimer = null;
+        }, 120);
+      }
     };
 
     const vpNode = viewportRef.current;
     if (vpNode) {
       vpNode.addEventListener('touchstart', onTouchStart, { passive: true });
-      vpNode.addEventListener('touchmove', onTouchMove, { passive: true });
+      vpNode.addEventListener('touchmove', onTouchMove, { passive: false });
       vpNode.addEventListener('touchend', onTouchEnd, { passive: true });
       vpNode.addEventListener('touchcancel', onTouchEnd, { passive: true });
     }
@@ -482,6 +509,7 @@ export function PhotoShowcaseSection() {
       cancelAnimationFrame(rafId);
       window.clearTimeout(timer1);
       window.clearTimeout(timer2);
+      if (clearDragTimer !== null) window.clearTimeout(clearDragTimer);
       ro.disconnect();
       if (vpNode) {
         vpNode.removeEventListener('touchstart', onTouchStart);
@@ -583,7 +611,7 @@ export function PhotoShowcaseSection() {
             )}
           </div>
 
-          <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar touch-pan-x overscroll-x-contain">
             <button
               type="button"
               onClick={() => setSelectedCategory('Todas')}

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Loader2, Maximize2, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { PORTFOLIO_CASES } from '../../data/portfolioData';
 import {
@@ -27,31 +27,113 @@ export function ReelsShowcaseSection() {
     PORTFOLIO_CASES[0];
 
   const isCurrentLoading = Boolean(reelBuffering[currentCase.id]);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const activeReelIndexRef = useRef(activeReelIndex);
+  const currentCaseRef = useRef(currentCase);
+  const wasSwipedRef = useRef(false);
 
-  const handleStageTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (window.innerWidth >= 768 || e.touches.length !== 1) return;
-    touchStartRef.current = {
-      x: e.touches[0].clientX,
-      y: e.touches[0].clientY,
+  activeReelIndexRef.current = activeReelIndex;
+  currentCaseRef.current = currentCase;
+
+  useEffect(() => {
+    const stageNode = stageRef.current;
+    if (!stageNode) return;
+
+    let isTouching = false;
+    let isHorizontal: boolean | null = null;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let clearSwipeTimer: number | null = null;
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (window.innerWidth >= 768 || e.touches.length !== 1) return;
+      if (clearSwipeTimer !== null) {
+        window.clearTimeout(clearSwipeTimer);
+        clearSwipeTimer = null;
+      }
+      const t = e.touches[0];
+      isTouching = true;
+      isHorizontal = null;
+      wasSwipedRef.current = false;
+      startX = t.clientX;
+      startY = t.clientY;
+      lastX = t.clientX;
     };
-  };
 
-  const handleStageTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (window.innerWidth >= 768 || !touchStartRef.current || e.changedTouches.length === 0) {
-      touchStartRef.current = null;
-      return;
-    }
-    const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
-    const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
-    touchStartRef.current = null;
+    const onTouchMove = (e: TouchEvent) => {
+      if (!isTouching || window.innerWidth >= 768 || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const totalDx = t.clientX - startX;
+      const totalDy = t.clientY - startY;
 
-    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      scrollToReelIndex(dx < 0 ? activeReelIndex + 1 : activeReelIndex - 1);
-    } else if (Math.hypot(dx, dy) < 10) {
-      setModalCase(currentCase);
-    }
-  };
+      if (isHorizontal === null && (Math.abs(totalDx) > 10 || Math.abs(totalDy) > 10)) {
+        isHorizontal = Math.abs(totalDx) > Math.abs(totalDy) * 1.15;
+      }
+
+      if (isHorizontal === false) {
+        lastX = t.clientX;
+        return;
+      }
+
+      if (isHorizontal === true) {
+        if (e.cancelable) e.preventDefault();
+        wasSwipedRef.current = true;
+      }
+      lastX = t.clientX;
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (!isTouching || window.innerWidth >= 768) {
+        isTouching = false;
+        isHorizontal = null;
+        return;
+      }
+
+      const endTouch = e.changedTouches[0];
+      const totalDx = endTouch ? endTouch.clientX - startX : lastX - startX;
+      const totalDy = endTouch ? endTouch.clientY - startY : 0;
+
+      if (isHorizontal === true && Math.abs(totalDx) >= 40) {
+        scrollToReelIndex(
+          totalDx < 0 ? activeReelIndexRef.current + 1 : activeReelIndexRef.current - 1
+        );
+      } else if (
+        !wasSwipedRef.current &&
+        isHorizontal === null &&
+        Math.hypot(totalDx, totalDy) < 10
+      ) {
+        setModalCase(currentCaseRef.current);
+      }
+
+      isTouching = false;
+      isHorizontal = null;
+      if (wasSwipedRef.current) {
+        clearSwipeTimer = window.setTimeout(() => {
+          wasSwipedRef.current = false;
+          clearSwipeTimer = null;
+        }, 120);
+      }
+    };
+
+    const onTouchCancel = () => {
+      isTouching = false;
+      isHorizontal = null;
+    };
+
+    stageNode.addEventListener('touchstart', onTouchStart, { passive: true });
+    stageNode.addEventListener('touchmove', onTouchMove, { passive: false });
+    stageNode.addEventListener('touchend', onTouchEnd, { passive: true });
+    stageNode.addEventListener('touchcancel', onTouchCancel, { passive: true });
+
+    return () => {
+      if (clearSwipeTimer !== null) window.clearTimeout(clearSwipeTimer);
+      stageNode.removeEventListener('touchstart', onTouchStart);
+      stageNode.removeEventListener('touchmove', onTouchMove);
+      stageNode.removeEventListener('touchend', onTouchEnd);
+      stageNode.removeEventListener('touchcancel', onTouchCancel);
+    };
+  }, []);
 
   return (
     <section
@@ -87,11 +169,10 @@ export function ReelsShowcaseSection() {
           </div>
         </div>
 
-        {/* Center stays open for WebGL 3D Spiral; on mobile supports horizontal touch swipe & tap */}
+        {/* Center stays open for WebGL 3D Spiral; on mobile supports axis-locked horizontal touch swipe & tap */}
         <div
+          ref={stageRef}
           className="flex-1 pointer-events-auto md:pointer-events-none touch-pan-y"
-          onTouchStart={handleStageTouchStart}
-          onTouchEnd={handleStageTouchEnd}
         />
 
         {/* Bottom Docked Telemetry & Quick Controls */}

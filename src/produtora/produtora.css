@@ -18,6 +18,7 @@ html.route-produtora {
   -ms-overflow-style: none;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  overscroll-behavior-x: none;
 }
 
 html.route-produtora::-webkit-scrollbar {
@@ -38,6 +39,7 @@ html.route-produtora body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overscroll-behavior-y: none;
+  overscroll-behavior-x: none;
   -webkit-tap-highlight-color: transparent;
 }
 

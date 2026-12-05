@@ -84,6 +84,7 @@ export function TeamShowcaseSection() {
     let startX = 0;
     let startY = 0;
     let lastX = 0;
+    let lastMoveTime = 0;
 
     resetHorizontalOffsetRef.current = () => {
       touchOffsetProgress = 0;
@@ -107,6 +108,7 @@ export function TeamShowcaseSection() {
       startX = t.clientX;
       startY = t.clientY;
       lastX = t.clientX;
+      lastMoveTime = performance.now();
       touchVelProgress = 0;
     };
 
@@ -115,20 +117,34 @@ export function TeamShowcaseSection() {
       const t = e.touches[0];
       const totalDx = t.clientX - startX;
       const totalDy = t.clientY - startY;
-      if (isHorizontalSwipe === null && Math.hypot(totalDx, totalDy) > 6) {
-        isHorizontalSwipe = Math.abs(totalDx) > Math.abs(totalDy);
+
+      if (isHorizontalSwipe === null && (Math.abs(totalDx) > 10 || Math.abs(totalDy) > 10)) {
+        isHorizontalSwipe = Math.abs(totalDx) > Math.abs(totalDy) * 1.15;
       }
-      if (isHorizontalSwipe) {
+
+      if (isHorizontalSwipe === false) {
+        touchVelProgress = 0;
+        lastX = t.clientX;
+        return;
+      }
+
+      if (isHorizontalSwipe === true) {
+        if (e.cancelable) e.preventDefault();
         const dx = t.clientX - lastX;
-        const dragSpan = Math.max(520, (window.innerWidth || 390) * 1.45);
+        const dragSpan = Math.max(460, (window.innerWidth || 390) * 1.35);
         const deltaP = -dx / dragSpan;
         touchOffsetProgress += deltaP;
-        touchVelProgress = deltaP;
+        const clampedDelta = Math.max(-0.035, Math.min(0.035, deltaP));
+        touchVelProgress = touchVelProgress * 0.65 + clampedDelta * 0.35;
+        lastMoveTime = performance.now();
       }
       lastX = t.clientX;
     };
 
     const onTouchEnd = () => {
+      if (performance.now() - lastMoveTime > 80 || isHorizontalSwipe !== true) {
+        touchVelProgress = 0;
+      }
       isTouching = false;
       isHorizontalSwipe = null;
     };
@@ -145,7 +161,7 @@ export function TeamShowcaseSection() {
     const stageNode = stageRef.current;
     if (stageNode) {
       stageNode.addEventListener('touchstart', onTouchStart, { passive: true });
-      stageNode.addEventListener('touchmove', onTouchMove, { passive: true });
+      stageNode.addEventListener('touchmove', onTouchMove, { passive: false });
       stageNode.addEventListener('touchend', onTouchEnd, { passive: true });
       stageNode.addEventListener('touchcancel', onTouchEnd, { passive: true });
       stageNode.addEventListener('wheel', onWheel, { passive: false });
@@ -313,7 +329,7 @@ export function TeamShowcaseSection() {
           </div>
 
           {/* Interactive Chapter Selector Pills */}
-          <div className="pointer-events-auto inline-flex items-center gap-0.5 sm:gap-1 bg-[#0E0D0C]/85 backdrop-blur-md border border-white/10 rounded-xl p-1 font-mono text-[10px] sm:text-[11px]">
+          <div className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar touch-pan-x overscroll-x-contain inline-flex items-center gap-0.5 sm:gap-1 bg-[#0E0D0C]/85 backdrop-blur-md border border-white/10 rounded-xl p-1 font-mono text-[10px] sm:text-[11px]">
             {TEAM_CHAPTERS.map((ch, idx) => {
               const isActive = activeIndex === idx;
               return (

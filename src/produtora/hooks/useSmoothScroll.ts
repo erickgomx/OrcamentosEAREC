@@ -64,6 +64,9 @@ export function useSmoothScroll(): void {
     };
 
     const handleNativeScroll = () => {
+      if (autoScrollY === null) {
+        lastUserInteractionTime = performance.now();
+      }
       const currentY = window.scrollY;
       const docHeight =
         document.documentElement.scrollHeight - window.innerHeight;
@@ -228,20 +231,22 @@ export function useSmoothScroll(): void {
 
       gsap.ticker.add(tickerCallback);
 
+      const jumpBehavior: ScrollBehavior = mediaMotion.matches ? 'auto' : 'smooth';
+
       experienceState.scrollToProgress = (targetProgress: number) => {
         markUserInteraction();
         const docHeight =
           document.documentElement.scrollHeight - window.innerHeight;
         const targetY = Math.max(0, Math.min(1, targetProgress)) * docHeight;
-        window.scrollTo({ top: targetY, behavior: 'auto' });
+        window.scrollTo({ top: targetY, behavior: jumpBehavior });
       };
       experienceState.scrollToSection = (sectionId: string) => {
         markUserInteraction();
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'auto' });
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: jumpBehavior });
       };
       experienceState.scrollToY = (targetY: number) => {
         markUserInteraction();
-        window.scrollTo({ top: targetY, behavior: 'auto' });
+        window.scrollTo({ top: targetY, behavior: jumpBehavior });
       };
       handleNativeScroll();
     }
@@ -277,7 +282,7 @@ export function useSmoothScroll(): void {
     };
 
     const handleTouchInput = (event: TouchEvent) => {
-      isTouchDown = true;
+      isTouchDown = event.touches.length > 0;
       markUserInteraction();
       if (event.touches.length === 0) return;
       const t = event.touches[0];
