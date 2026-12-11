@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import {
   ArrowLeft,
@@ -22,8 +22,9 @@ import {
 import {
   experienceState,
   refreshSectionAnchors,
+  setIsLightboxOpen,
 } from '../../hooks/useExperienceStore';
-import { usePreloaderStore } from '../../utils/assetPreloader';
+import { usePreloaderSelector } from '../../utils/assetPreloader';
 
 type StreamEntry =
   | {
@@ -52,7 +53,7 @@ interface PhotoCardProps {
   sizeMode?: 'ribbon' | 'grid';
 }
 
-function PhotoCard({
+const PhotoCard = memo(function PhotoCard({
   photo,
   isReady,
   onSelect,
@@ -108,9 +109,9 @@ function PhotoCard({
       </span>
     </button>
   );
-}
+});
 
-function CategorySequencePlaque({
+const CategorySequencePlaque = memo(function CategorySequencePlaque({
   indexLabel,
   category,
   count,
@@ -120,7 +121,7 @@ function CategorySequencePlaque({
   count: number;
 }) {
   return (
-    <div className="shrink-0 h-[22vh] min-h-[144px] max-h-[255px] w-44 sm:w-52 rounded-xl border border-[#FF0829]/35 bg-gradient-to-br from-[#140709]/95 via-[#0E0D0C]/95 to-[#050505]/95 backdrop-blur-md p-4 sm:p-5 flex flex-col justify-between md:shadow-[0_18px_45px_rgba(0,0,0,0.65)]">
+    <div className="shrink-0 h-[22vh] min-h-[144px] max-h-[255px] w-44 sm:w-52 rounded-xl border border-[#FF0829]/35 bg-gradient-to-br from-[#140709]/95 via-[#0E0D0C]/95 to-[#050505]/95 p-4 sm:p-5 flex flex-col justify-between md:shadow-[0_18px_45px_rgba(0,0,0,0.65)]">
       <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.2em] text-[#FF0829] uppercase">
         <span>{indexLabel}</span>
         <span className="w-1.5 h-1.5 rounded-full bg-[#FF0829] animate-rec-pulse" />
@@ -141,7 +142,7 @@ function CategorySequencePlaque({
       </div>
     </div>
   );
-}
+});
 
 /**
  * Act 5: 3D Perspective Photography Showcase.
@@ -150,7 +151,8 @@ function CategorySequencePlaque({
  * from 3D depth on entry and recede smoothly on exit as the user scrolls.
  */
 export function PhotoShowcaseSection() {
-  const { isReady, assetsLoaded } = usePreloaderStore();
+  const isReady = usePreloaderSelector((s) => s.isReady);
+  const assetsLoaded = usePreloaderSelector((s) => s.assetsLoaded);
   const [selectedCategory, setSelectedCategory] = useState<'Todas' | PhotoCategory>(
     'Todas'
   );
@@ -163,10 +165,17 @@ export function PhotoShowcaseSection() {
   const progressBarRef = useRef<HTMLDivElement>(null);
   const wasDraggedRef = useRef(false);
 
-  const handlePhotoSelect = (photo: PhotoItem) => {
+  const handlePhotoSelect = useCallback((photo: PhotoItem) => {
     if (wasDraggedRef.current) return;
     setActivePhoto(photo);
-  };
+  }, []);
+
+  useEffect(() => {
+    setIsLightboxOpen(Boolean(activePhoto));
+    return () => {
+      setIsLightboxOpen(false);
+    };
+  }, [activePhoto]);
 
   // Build 2 category-grouped streams with Category Plaque placed BEFORE each sequence
   const { stream1, stream2 } = useMemo(() => {
@@ -287,12 +296,20 @@ export function PhotoShowcaseSection() {
     const rafId = requestAnimationFrame(measureTracks);
     const timer1 = window.setTimeout(measureTracks, 250);
     const timer2 = window.setTimeout(measureTracks, 900);
-    const ro = new ResizeObserver(measureTracks);
+    let roRaf = 0;
+    const scheduleMeasure = () => {
+      if (roRaf) return;
+      roRaf = requestAnimationFrame(() => {
+        roRaf = 0;
+        measureTracks();
+      });
+    };
+    const ro = new ResizeObserver(scheduleMeasure);
     if (viewportRef.current) ro.observe(viewportRef.current);
     if (sectionRef.current) ro.observe(sectionRef.current);
     if (track1Ref.current) ro.observe(track1Ref.current);
     if (track2Ref.current) ro.observe(track2Ref.current);
-    window.addEventListener('resize', measureTracks, { passive: true });
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
 
     const onTouchStart = (e: TouchEvent) => {
       if (window.innerWidth >= 768 || e.touches.length !== 1) return;
@@ -507,6 +524,7 @@ export function PhotoShowcaseSection() {
     gsap.ticker.add(tick);
     return () => {
       cancelAnimationFrame(rafId);
+      if (roRaf) cancelAnimationFrame(roRaf);
       window.clearTimeout(timer1);
       window.clearTimeout(timer2);
       if (clearDragTimer !== null) window.clearTimeout(clearDragTimer);
@@ -517,7 +535,7 @@ export function PhotoShowcaseSection() {
         vpNode.removeEventListener('touchend', onTouchEnd);
         vpNode.removeEventListener('touchcancel', onTouchEnd);
       }
-      window.removeEventListener('resize', measureTracks);
+      window.removeEventListener('resize', scheduleMeasure);
       gsap.ticker.remove(tick);
     };
   }, [selectedCategory, stream1.length, stream2.length, isReady]);

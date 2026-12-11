@@ -1,9 +1,18 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { memo, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { HARDWARE_RIGS } from '../../data/portfolioData';
-import { experienceState, useExperienceStore } from '../../hooks/useExperienceStore';
+import { experienceState, useExperienceSelector } from '../../hooks/useExperienceStore';
 import { PERF_TIER } from '../../utils/devicePerf';
+
+let sharedConnectorLineGeo: THREE.BufferGeometry | null = null;
+function getConnectorLineGeo(): THREE.BufferGeometry {
+  if (!sharedConnectorLineGeo) {
+    const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 1)];
+    sharedConnectorLineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+  }
+  return sharedConnectorLineGeo;
+}
 
 const FILMSTRIP_VERTEX_SHADER = /* glsl */ `
 precision highp float;
@@ -108,11 +117,16 @@ void main() {
   color += mix(recRed, warmWhite, 0.35) * finePlayhead * (1.0 - holeMask) * 0.65;
 
   // Softly duck opacity behind center-screen cards (Portal Y=0, Post Y=-26.5, Gallery Y=-32.5, Photos Y=-38, CTA Y=-44)
-  float portalDuck = 1.0 - 0.45 * exp(-pow((vWorldY - 0.0) * 0.35, 2.0));
-  float postDuck = 1.0 - 0.5 * exp(-pow((vWorldY + 26.5) * 0.32, 2.0));
-  float galleryDuck = 1.0 - 0.55 * exp(-pow((vWorldY + 32.5) * 0.3, 2.0));
-  float photosDuck = 1.0 - 0.55 * exp(-pow((vWorldY + 38.0) * 0.3, 2.0));
-  float ctaDuck = 1.0 - 0.48 * exp(-pow((vWorldY + 44.0) * 0.35, 2.0));
+  float d0 = vWorldY * 0.35;
+  float d1 = (vWorldY + 26.5) * 0.32;
+  float d2 = (vWorldY + 32.5) * 0.3;
+  float d3 = (vWorldY + 38.0) * 0.3;
+  float d4 = (vWorldY + 44.0) * 0.35;
+  float portalDuck = 1.0 - 0.45 * exp(-(d0 * d0));
+  float postDuck = 1.0 - 0.5 * exp(-(d1 * d1));
+  float galleryDuck = 1.0 - 0.55 * exp(-(d2 * d2));
+  float photosDuck = 1.0 - 0.55 * exp(-(d3 * d3));
+  float ctaDuck = 1.0 - 0.48 * exp(-(d4 * d4));
   float duckFactor = portalDuck * postDuck * galleryDuck * photosDuck * ctaDuck;
 
   // Fade outer ends cleanly
@@ -128,6 +142,8 @@ void main() {
   // Subtle edge vignette
   finalAlpha *= smoothstep(1.0, 0.94, edgeX);
 
+  if (finalAlpha < 0.004) discard;
+
   gl_FragColor = vec4(color, clamp(finalAlpha, 0.0, 0.92));
 }
 `;
@@ -137,32 +153,20 @@ void main() {
  * guiding the user's descent with sprocket perforations, an optical REC reader beam
  * tracking the camera Y position, and horizontal station connectors to each 3D rig.
  */
-export function CentralFilmstrip3D() {
-  const { isMobile, reducedMotion } = useExperienceStore();
+export const CentralFilmstrip3D = memo(function CentralFilmstrip3D() {
+  const isMobile = useExperienceSelector((s) => s.isMobile);
+  const reducedMotion = useExperienceSelector((s) => s.reducedMotion);
   const stripMeshRef = useRef<THREE.Mesh>(null);
   const materialRef = useRef<THREE.ShaderMaterial | null>(null);
   const connectorsRef = useRef<THREE.Group>(null);
   const stationGroupRefs = useRef<(THREE.Group | null)[]>([]);
   const lineGroupRefs = useRef<(THREE.Group | null)[]>([]);
 
-  const stripGeometry = useMemo(() => {
-    const width = isMobile ? 0.85 : 1.18;
-    if (isMobile) {
-      return new THREE.PlaneGeometry(width, 50, 6, 80);
-    }
-    const isLightTier = PERF_TIER !== 'high';
-    return new THREE.PlaneGeometry(
-      width,
-      50,
-      isLightTier ? 10 : 16,
-      isLightTier ? 160 : 290
-    );
-  }, [isMobile]);
+  const width = isMobile ? 0.85 : 1.18;
+  const segX = isMobile ? 4 : PERF_TIER !== 'high' ? 6 : 8;
+  const segY = isMobile ? 64 : PERF_TIER !== 'high' ? 96 : 140;
 
-  const connectorLineGeo = useMemo(() => {
-    const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 1)];
-    return new THREE.BufferGeometry().setFromPoints(pts);
-  }, []);
+  const connectorLineGeo = useMemo(() => getConnectorLineGeo(), []);
 
   const uniforms = useMemo(
     () => ({
@@ -175,14 +179,6 @@ export function CentralFilmstrip3D() {
     }),
     []
   );
-
-  useEffect(() => {
-    return () => {
-      stripGeometry.dispose();
-      connectorLineGeo.dispose();
-      materialRef.current?.dispose();
-    };
-  }, [stripGeometry, connectorLineGeo]);
 
   useFrame((state) => {
     const camY = experienceState.cameraWaypoint.y;
@@ -242,10 +238,10 @@ export function CentralFilmstrip3D() {
       {/* Main Vertical 35mm Celluloid Ribbon centered at X=0, Z=-2.25 */}
       <mesh
         ref={stripMeshRef}
-        geometry={stripGeometry}
         position={[0, -21.5, -2.25]}
         frustumCulled={false}
       >
+        <planeGeometry args={[width, 50, segX, segY]} />
         <shaderMaterial
           ref={materialRef}
           uniforms={uniforms}
@@ -298,4 +294,4 @@ export function CentralFilmstrip3D() {
       </group>
     </group>
   );
-}
+});

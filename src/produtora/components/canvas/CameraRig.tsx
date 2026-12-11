@@ -1,9 +1,9 @@
-import { useMemo, useRef } from 'react';
+import { memo, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { HARDWARE_RIGS, HardwareItem } from '../../data/portfolioData';
-import { experienceState, useExperienceStore } from '../../hooks/useExperienceStore';
-import { getPreloadedModel, usePreloaderStore } from '../../utils/assetPreloader';
+import { experienceState, useExperienceSelector } from '../../hooks/useExperienceStore';
+import { getPreloadedModel, usePreloaderSelector } from '../../utils/assetPreloader';
 import { ProceduralCinemaLens } from './ProceduralCinemaLens';
 
 interface RigStationProps {
@@ -12,11 +12,12 @@ interface RigStationProps {
   reducedMotion: boolean;
 }
 
-function RigStation({ rig, isMobile, reducedMotion }: RigStationProps) {
+const RigStation = memo(function RigStation({ rig, isMobile, reducedMotion }: RigStationProps) {
   const stationGroupRef = useRef<THREE.Group>(null);
   const spinRef = useRef<THREE.Group>(null);
 
-  const { isReady, modelVersion } = usePreloaderStore();
+  const isReady = usePreloaderSelector((s) => s.isReady);
+  const modelVersion = usePreloaderSelector((s) => s.modelVersion);
 
   const preloadedScene = useMemo(() => {
     return getPreloadedModel(rig.id);
@@ -97,14 +98,15 @@ function RigStation({ rig, isMobile, reducedMotion }: RigStationProps) {
       </group>
     </group>
   );
-}
+});
 
 /**
  * Renders all 3 preloaded, mesh-merged 3D equipment stations along Y
  * (-7.0, -13.5, -20.0) with automatic distance visibility & light culling per station.
  */
-export function CameraRig() {
-  const { isMobile, reducedMotion } = useExperienceStore();
+export const CameraRig = memo(function CameraRig() {
+  const isMobile = useExperienceSelector((s) => s.isMobile);
+  const reducedMotion = useExperienceSelector((s) => s.reducedMotion);
 
   return (
     <group>
@@ -118,4 +120,4 @@ export function CameraRig() {
       ))}
     </group>
   );
-}
+});

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { experienceState, useExperienceStore } from '../../hooks/useExperienceStore';
+import { experienceState, useExperienceSelector } from '../../hooks/useExperienceStore';
 import { createSeededRandom } from '../../utils/proceduralFallbacks';
 import { PERF_PARTICLES, PERF_TIER } from '../../utils/devicePerf';
 import { EA_REC_LOGO_PATHS } from '../ui/BrandLogo';
@@ -231,8 +231,8 @@ function sampleEaRecLogoPoints(count: number, rng: () => number): SampledLogoPoi
   const aspect = viewBox.width / viewBox.height;
 
   if (typeof document !== 'undefined' && typeof Path2D !== 'undefined') {
-    const canvasW = 640;
-    const canvasH = Math.max(64, Math.round(canvasW / aspect));
+    const canvasW = 480;
+    const canvasH = Math.max(48, Math.round(canvasW / aspect));
     const canvas = document.createElement('canvas');
     canvas.width = canvasW;
     canvas.height = canvasH;
@@ -242,7 +242,7 @@ function sampleEaRecLogoPoints(count: number, rng: () => number): SampledLogoPoi
       const scaleX = canvasW / viewBox.width;
       const scaleY = canvasH / viewBox.height;
 
-      const collectPixels = (draw: () => void): Array<{ nx: number; ny: number }> => {
+      const collectPixels = (draw: () => void): { xs: number[]; ys: number[] } => {
         ctx.clearRect(0, 0, canvasW, canvasH);
         ctx.save();
         ctx.scale(scaleX, scaleY);
@@ -252,18 +252,19 @@ function sampleEaRecLogoPoints(count: number, rng: () => number): SampledLogoPoi
         ctx.restore();
 
         const data = ctx.getImageData(0, 0, canvasW, canvasH).data;
-        const pts: Array<{ nx: number; ny: number }> = [];
+        const xs: number[] = [];
+        const ys: number[] = [];
         for (let py = 0; py < canvasH; py++) {
+          const ny = (0.5 - py / canvasH) / aspect;
+          const rowOffset = py * canvasW;
           for (let px = 0; px < canvasW; px++) {
-            if (data[(py * canvasW + px) * 4 + 3] > 100) {
-              pts.push({
-                nx: px / canvasW - 0.5,
-                ny: (0.5 - py / canvasH) / aspect,
-              });
+            if (data[(rowOffset + px) * 4 + 3] > 100) {
+              xs.push(px / canvasW - 0.5);
+              ys.push(ny);
             }
           }
         }
-        return pts;
+        return { xs, ys };
       };
 
       const whitePts = collectPixels(() => {
@@ -277,28 +278,25 @@ function sampleEaRecLogoPoints(count: number, rng: () => number): SampledLogoPoi
         ctx.fill(new Path2D(recC));
       });
 
-      if (whitePts.length > 0 && redPts.length > 0) {
+      const whiteLen = whitePts.xs.length;
+      const redLen = redPts.xs.length;
+      if (whiteLen > 0 && redLen > 0) {
         const result: SampledLogoPoint[] = [];
-        const whiteTarget = Math.round(
-          count * (whitePts.length / (whitePts.length + redPts.length))
-        );
+        const whiteTarget = Math.round(count * (whiteLen / (whiteLen + redLen)));
         const redTarget = count - whiteTarget;
         const jitter = 1 / canvasW;
 
         const pushStratified = (
-          pool: Array<{ nx: number; ny: number }>,
+          pool: { xs: number[]; ys: number[] },
           target: number,
           isRed: boolean
         ) => {
+          const len = pool.xs.length;
           for (let i = 0; i < target; i++) {
-            const idx = Math.min(
-              pool.length - 1,
-              Math.floor(((i + rng()) / target) * pool.length)
-            );
-            const p = pool[idx];
+            const idx = Math.min(len - 1, Math.floor(((i + rng()) / target) * len));
             result.push({
-              nx: p.nx + (rng() - 0.5) * jitter,
-              ny: p.ny + (rng() - 0.5) * jitter,
+              nx: pool.xs[idx] + (rng() - 0.5) * jitter,
+              ny: pool.ys[idx] + (rng() - 0.5) * jitter,
               isRed,
             });
           }
@@ -376,8 +374,9 @@ function createEaRecLogoTexture(canvasW = 2048): THREE.CanvasTexture | null {
  *   that arc outward into a floating bokeh cloud.
  * - End: particles arc back and re-materialize the original solid EA•REC logo above CTA.
  */
-export function ParticlesField() {
-  const { isMobile, reducedMotion } = useExperienceStore();
+export const ParticlesField = memo(function ParticlesField() {
+  const isMobile = useExperienceSelector((s) => s.isMobile);
+  const reducedMotion = useExperienceSelector((s) => s.reducedMotion);
   const count = isMobile
     ? Math.min(PERF_PARTICLES[PERF_TIER], 900)
     : PERF_PARTICLES[PERF_TIER];
@@ -385,29 +384,34 @@ export function ParticlesField() {
   const logoMaterialRef = useRef<THREE.ShaderMaterial | null>(null);
   const pointsRef = useRef<THREE.Points | null>(null);
   const materialRef = useRef<THREE.ShaderMaterial | null>(null);
-  const drawSize = useMemo(() => new THREE.Vector2(), []);
   const smoothedProgressRef = useRef(0);
   const smoothedGatherRef = useRef(0);
 
-  const logoTexture = useMemo(
-    () => createEaRecLogoTexture(isMobile ? 1024 : 2048),
-    [isMobile]
-  );
-  const planeGeometry = useMemo(
-    () => new THREE.PlaneGeometry(1, 1 / LOGO_ASPECT),
-    []
-  );
+  const [logoTexture, setLogoTexture] = useState<THREE.CanvasTexture | null>(null);
+  const [geometry, setGeometry] = useState<THREE.BufferGeometry | null>(null);
 
   const logoUniforms = useMemo(
     () => ({
-      uMap: { value: logoTexture },
+      uMap: { value: null as THREE.Texture | null },
       uTime: { value: 0 },
       uDissolve: { value: 0 },
     }),
-    [logoTexture]
+    []
   );
 
-  const geometry = useMemo(() => {
+  useEffect(() => {
+    const tex = createEaRecLogoTexture(isMobile ? 1024 : 2048);
+    logoUniforms.uMap.value = tex;
+    if (logoMaterialRef.current) {
+      logoMaterialRef.current.uniforms.uMap.value = tex;
+    }
+    setLogoTexture(tex);
+    return () => {
+      tex?.dispose();
+    };
+  }, [isMobile, logoUniforms]);
+
+  useEffect(() => {
     const rng = createSeededRandom(19842026);
     const logoCoords = new Float32Array(count * 3);
     const scatterOffsets = new Float32Array(count * 3);
@@ -443,7 +447,11 @@ export function ParticlesField() {
     geo.setAttribute('aScale', new THREE.BufferAttribute(scales, 1));
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
     geo.setAttribute('aMix', new THREE.BufferAttribute(mixes, 1));
-    return geo;
+    setGeometry(geo);
+
+    return () => {
+      geo.dispose();
+    };
   }, [count, isMobile]);
 
   const uniforms = useMemo(
@@ -464,21 +472,6 @@ export function ParticlesField() {
     }),
     []
   );
-
-  useEffect(() => {
-    return () => {
-      geometry.dispose();
-      materialRef.current?.dispose();
-    };
-  }, [geometry]);
-
-  useEffect(() => {
-    return () => {
-      planeGeometry.dispose();
-      logoMaterialRef.current?.dispose();
-      logoTexture?.dispose();
-    };
-  }, [planeGeometry, logoTexture]);
 
   useFrame((state, delta) => {
     const cam = state.camera as THREE.PerspectiveCamera;
@@ -532,8 +525,6 @@ export function ParticlesField() {
     const u = mat.uniforms;
     const logoPointScale = isMobile ? 0.0085 : 0.0068;
 
-    state.gl.getDrawingBufferSize(drawSize);
-
     u.uTime.value = elapsedTime;
     u.uProgress.value = p;
     u.uGatherProgress.value = g;
@@ -542,7 +533,7 @@ export function ParticlesField() {
     u.uLogoWidth.value = logoWidth;
     u.uLogoY.value = logoY;
     u.uLogoPointScale.value = logoPointScale;
-    u.uHalfBufferH.value = drawSize.y * 0.5;
+    u.uHalfBufferH.value = state.size.height * state.viewport.dpr * 0.5;
     u.uMouse.value.set(experienceState.smoothedMouse.x, experienceState.smoothedMouse.y);
     u.uHalfWorldSize.value.set(visibleW * 0.5, visibleH * 0.5);
     u.uPointerActive.value = experienceState.smoothedPointerActive;
@@ -553,10 +544,10 @@ export function ParticlesField() {
       {logoTexture && (
         <mesh
           ref={logoMeshRef}
-          geometry={planeGeometry}
           frustumCulled={false}
           renderOrder={0}
         >
+          <planeGeometry args={[1, 1 / LOGO_ASPECT]} />
           <shaderMaterial
             ref={logoMaterialRef}
             uniforms={logoUniforms}
@@ -569,23 +560,25 @@ export function ParticlesField() {
         </mesh>
       )}
 
-      <points
-        ref={pointsRef}
-        geometry={geometry}
-        frustumCulled={false}
-        renderOrder={1}
-        visible={false}
-      >
-        <shaderMaterial
-          ref={materialRef}
-          uniforms={uniforms}
-          vertexShader={PARTICLE_VERTEX_SHADER}
-          fragmentShader={PARTICLE_FRAGMENT_SHADER}
-          transparent
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      </points>
+      {geometry && (
+        <points
+          ref={pointsRef}
+          geometry={geometry}
+          frustumCulled={false}
+          renderOrder={1}
+          visible={false}
+        >
+          <shaderMaterial
+            ref={materialRef}
+            uniforms={uniforms}
+            vertexShader={PARTICLE_VERTEX_SHADER}
+            fragmentShader={PARTICLE_FRAGMENT_SHADER}
+            transparent
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </points>
+      )}
     </group>
   );
-}
+});

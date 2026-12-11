@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { usePreloaderStore } from '../utils/assetPreloader';
+import { usePreloaderSelector } from '../utils/assetPreloader';
 
 /**
  * Single shared IntersectionObserver that reveals every `[data-reveal]` element
@@ -7,7 +7,7 @@ import { usePreloaderStore } from '../utils/assetPreloader';
  * Pure CSS compositor-only transitions (opacity, transform, clip-path) → 60 FPS.
  */
 export function useRevealOnScroll(): void {
-  const { isReady } = usePreloaderStore();
+  const isReady = usePreloaderSelector((s) => s.isReady);
 
   useEffect(() => {
     if (!isReady) return;
@@ -56,10 +56,30 @@ export function useRevealOnScroll(): void {
 
     observeAll();
 
-    const mutObserver = new MutationObserver(observeAll);
-    mutObserver.observe(document.body, { childList: true, subtree: true });
+    let mutRaf = 0;
+    const observeTarget = document.querySelector('.produtora-root main') ?? document.body;
+    const mutObserver = new MutationObserver((mutations) => {
+      let hasElementAdded = false;
+      for (let i = 0; i < mutations.length; i++) {
+        const added = mutations[i].addedNodes;
+        for (let j = 0; j < added.length; j++) {
+          if (added[j].nodeType === 1) {
+            hasElementAdded = true;
+            break;
+          }
+        }
+        if (hasElementAdded) break;
+      }
+      if (!hasElementAdded || mutRaf) return;
+      mutRaf = requestAnimationFrame(() => {
+        mutRaf = 0;
+        observeAll();
+      });
+    });
+    mutObserver.observe(observeTarget, { childList: true, subtree: true });
 
     return () => {
+      if (mutRaf) cancelAnimationFrame(mutRaf);
       mutObserver.disconnect();
       observer.disconnect();
     };

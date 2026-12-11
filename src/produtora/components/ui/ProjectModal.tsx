@@ -18,18 +18,21 @@ import {
 import {
   setIsAudioMuted,
   setModalCase,
-  useExperienceStore,
+  useExperienceSelector,
 } from '../../hooks/useExperienceStore';
 
 export function ProjectModal() {
-  const { modalCase, isAudioMuted } = useExperienceStore();
+  const modalCase = useExperienceSelector((s) => s.modalCase);
+  const isAudioMuted = useExperienceSelector((s) => s.isAudioMuted);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoError, setVideoError] = useState(false);
   const [isBuffering, setIsBuffering] = useState(true);
+  const [detectedHasAudio, setDetectedHasAudio] = useState(true);
 
   useEffect(() => {
     setVideoError(false);
     setIsBuffering(true);
+    setDetectedHasAudio(modalCase?.hasAudio !== false);
   }, [modalCase]);
 
   useEffect(() => {
@@ -50,7 +53,8 @@ export function ProjectModal() {
     if (video.readyState >= 2) {
       setIsBuffering(false);
     }
-    video.muted = isAudioMuted;
+    const allowAudio = modalCase.hasAudio !== false && detectedHasAudio;
+    video.muted = !allowAudio || isAudioMuted;
     video.play().catch(() => {
       video.muted = true;
       setIsAudioMuted(true);
@@ -60,9 +64,11 @@ export function ProjectModal() {
     return () => {
       video.pause();
     };
-  }, [modalCase, isAudioMuted]);
+  }, [modalCase, isAudioMuted, detectedHasAudio]);
 
   if (!modalCase) return null;
+
+  const hasAudio = modalCase.hasAudio !== false && detectedHasAudio;
 
   const isHorizontal = modalCase.aspect === '16:9';
   const isThreeFour = modalCase.aspect === '3:4';
@@ -117,9 +123,21 @@ export function ProjectModal() {
                 controls
                 loop
                 playsInline
-                muted={isAudioMuted}
+                muted={!hasAudio || isAudioMuted}
                 onLoadStart={() => setIsBuffering(true)}
-                onLoadedData={() => setIsBuffering(false)}
+                onLoadedData={(e) => {
+                  setIsBuffering(false);
+                  const v = e.currentTarget as HTMLVideoElement & {
+                    mozHasAudio?: boolean;
+                    audioTracks?: { length: number };
+                  };
+                  if (
+                    (typeof v.mozHasAudio === 'boolean' && !v.mozHasAudio) ||
+                    (v.audioTracks && v.audioTracks.length === 0)
+                  ) {
+                    setDetectedHasAudio(false);
+                  }
+                }}
                 onCanPlay={() => setIsBuffering(false)}
                 onPlaying={() => setIsBuffering(false)}
                 onWaiting={() => setIsBuffering(true)}
@@ -139,18 +157,20 @@ export function ProjectModal() {
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={() => setIsAudioMuted(!isAudioMuted)}
-                aria-label={isAudioMuted ? 'Ativar áudio' : 'Silenciar áudio'}
-                className="absolute top-3 left-3 z-20 p-2 rounded-lg bg-black/75 border border-white/15 text-white hover:border-[#FF0829] transition-colors"
-              >
-                {isAudioMuted ? (
-                  <VolumeX className="w-4 h-4 text-[#B3ADA3]" />
-                ) : (
-                  <Volume2 className="w-4 h-4 text-[#FF0829]" />
-                )}
-              </button>
+              {hasAudio && (
+                <button
+                  type="button"
+                  onClick={() => setIsAudioMuted(!isAudioMuted)}
+                  aria-label={isAudioMuted ? 'Ativar áudio' : 'Silenciar áudio'}
+                  className="absolute top-3 left-3 z-20 p-2 rounded-lg bg-black/75 border border-white/15 text-white hover:border-[#FF0829] transition-colors"
+                >
+                  {isAudioMuted ? (
+                    <VolumeX className="w-4 h-4 text-[#B3ADA3]" />
+                  ) : (
+                    <Volume2 className="w-4 h-4 text-[#FF0829]" />
+                  )}
+                </button>
+              )}
             </div>
           ) : (
             <div

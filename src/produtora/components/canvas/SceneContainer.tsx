@@ -3,9 +3,19 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor, PerspectiveCamera } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { experienceState, useExperienceStore } from '../../hooks/useExperienceStore';
-import { notifyGpuReady, usePreloaderStore } from '../../utils/assetPreloader';
-import { PERF_MAX_DPR, PERF_TIER } from '../../utils/devicePerf';
+import {
+  experienceState,
+  useExperienceSelector,
+} from '../../hooks/useExperienceStore';
+import {
+  notifyGpuReady,
+  usePreloaderSelector,
+} from '../../utils/assetPreloader';
+import {
+  isWeakIntegratedGpu,
+  PERF_MAX_DPR,
+  PERF_TIER,
+} from '../../utils/devicePerf';
 import { CameraRig } from './CameraRig';
 import { CasesGallery3D } from './CasesGallery3D';
 import { CentralFilmstrip3D } from './CentralFilmstrip3D';
@@ -44,7 +54,7 @@ function StudioEnvironment() {
  */
 function GpuPrecompiler() {
   const { gl, scene, camera, invalidate } = useThree();
-  const { assetsLoaded } = usePreloaderStore();
+  const assetsLoaded = usePreloaderSelector((s) => s.assetsLoaded);
   const compiledRef = useRef(false);
 
   useEffect(() => {
@@ -56,10 +66,21 @@ function GpuPrecompiler() {
     raf1 = requestAnimationFrame(() => {
       raf2 = requestAnimationFrame(() => {
         compiledRef.current = true;
+        const hiddenObjects: THREE.Object3D[] = [];
+        scene.traverse((obj) => {
+          if (!obj.visible) {
+            hiddenObjects.push(obj);
+            obj.visible = true;
+          }
+        });
         try {
           gl.compile(scene, camera);
         } catch {
           // Ignore edge cases if context is not yet active
+        } finally {
+          for (const obj of hiddenObjects) {
+            obj.visible = false;
+          }
         }
         // Trigger a warm-up render pass (including EffectComposer) while the curtain is closed
         invalidate();
@@ -87,7 +108,8 @@ function VerticalCameraChoreography() {
   const lookAtGoal = useRef(new THREE.Vector3(0, 0, 0));
   const currentLookAt = useRef(new THREE.Vector3(0, 0, 0));
 
-  const { isMobile, reducedMotion } = useExperienceStore();
+  const isMobile = useExperienceSelector((s) => s.isMobile);
+  const reducedMotion = useExperienceSelector((s) => s.reducedMotion);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 30);
@@ -228,15 +250,67 @@ function SoftwareGlInvalidator({
   return null;
 }
 
+function WebGLContextGuard({
+  onContextLost,
+  onContextRestored,
+}: {
+  onContextLost: () => void;
+  onContextRestored: () => void;
+}) {
+  const { gl, invalidate } = useThree();
+
+  useEffect(() => {
+    const dom = gl.domElement;
+    const handleLost = (e: Event) => {
+      e.preventDefault();
+      onContextLost();
+    };
+    const handleRestored = () => {
+      onContextRestored();
+      invalidate();
+    };
+
+    dom.addEventListener('webglcontextlost', handleLost);
+    dom.addEventListener('webglcontextrestored', handleRestored);
+    return () => {
+      dom.removeEventListener('webglcontextlost', handleLost);
+      dom.removeEventListener('webglcontextrestored', handleRestored);
+    };
+  }, [gl, invalidate, onContextLost, onContextRestored]);
+
+  return null;
+}
+
 export function SceneContainer() {
   const maxDpr = PERF_MAX_DPR[PERF_TIER];
+  const initialPostFx = PERF_TIER === 'high';
   const [dpr, setDpr] = useState(maxDpr);
   const dprRef = useRef(maxDpr);
-  const [postFx, setPostFx] = useState(PERF_TIER === 'high');
+  const [postFx, setPostFx] = useState(initialPostFx);
+  const postFxRef = useRef(initialPostFx);
   const [isSoftwareGl, setIsSoftwareGl] = useState(false);
-  const { isReady, assetsLoaded } = usePreloaderStore();
+  const [contextLost, setContextLost] = useState(false);
+  const [isTabHidden, setIsTabHidden] = useState(() =>
+    typeof document !== 'undefined' ? document.hidden : false
+  );
 
-  const { isMobile } = useExperienceStore();
+  const isReady = usePreloaderSelector((s) => s.isReady);
+  const assetsLoaded = usePreloaderSelector((s) => s.assetsLoaded);
+  const isMobile = useExperienceSelector((s) => s.isMobile);
+  const hasOverlayOpen = useExperienceSelector(
+    (s) => Boolean(s.modalCase) || s.isLightboxOpen
+  );
+
+  useEffect(() => {
+    const onVisChange = () => {
+      setIsTabHidden(document.hidden);
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => document.removeEventListener('visibilitychange', onVisChange);
+  }, []);
+
+  const shouldAnimate =
+    isReady && !isSoftwareGl && !hasOverlayOpen && !isTabHidden && !contextLost;
 
   return (
     <div
@@ -245,11 +319,11 @@ export function SceneContainer() {
       }`}
     >
       <Canvas
-        frameloop={isReady && !isSoftwareGl ? 'always' : 'demand'}
+        frameloop={shouldAnimate ? 'always' : 'demand'}
         style={{ touchAction: 'pan-y' }}
         dpr={dpr}
         gl={{
-          antialias: PERF_TIER === 'high',
+          antialias: !initialPostFx && PERF_TIER !== 'low',
           powerPreference: 'high-performance',
           alpha: false,
           stencil: false,
@@ -265,33 +339,39 @@ export function SceneContainer() {
             if (/swiftshader|llvmpipe|software|basic render/i.test(renderer)) {
               dprRef.current = 1;
               setDpr(1);
+              postFxRef.current = false;
               setPostFx(false);
               setIsSoftwareGl(true);
+            } else if (isWeakIntegratedGpu(renderer)) {
+              dprRef.current = 1;
+              setDpr(1);
+              postFxRef.current = false;
+              setPostFx(false);
             }
           } catch {
             // Ignore WebGL parameter inspection errors
           }
         }}
       >
-        {/* Adaptive quality: lowers DPR, then disables post FX if FPS keeps dropping */}
+        {/* Adaptive quality: disables post FX first, then lowers DPR if FPS keeps dropping */}
         <PerformanceMonitor
-          bounds={() => [45, 58]}
+          bounds={() => [32, 55]}
+          ms={400}
+          iterations={12}
           flipflops={1}
           onDecline={() => {
-            if (dprRef.current > 1) {
-              dprRef.current = Math.max(1, dprRef.current - 0.25);
-              setDpr(dprRef.current);
-            } else {
+            if (postFxRef.current) {
+              postFxRef.current = false;
               setPostFx(false);
+            } else if (dprRef.current > 1) {
+              dprRef.current = 1;
+              setDpr(1);
             }
-          }}
-          onIncline={() => {
-            dprRef.current = Math.min(maxDpr, dprRef.current + 0.25);
-            setDpr(dprRef.current);
           }}
           onFallback={() => {
             dprRef.current = 1;
             setDpr(1);
+            postFxRef.current = false;
             setPostFx(false);
           }}
         />
@@ -310,7 +390,11 @@ export function SceneContainer() {
         <CameraRig />
         <CasesGallery3D />
         <GpuPrecompiler />
-        <FrameloopKicker active={isReady && !isSoftwareGl} />
+        <WebGLContextGuard
+          onContextLost={() => setContextLost(true)}
+          onContextRestored={() => setContextLost(false)}
+        />
+        <FrameloopKicker active={shouldAnimate} />
         <SoftwareGlInvalidator active={isSoftwareGl} isReady={isReady} />
         {postFx && assetsLoaded && <PostProcessing />}
       </Canvas>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { startAssetPreload, usePreloaderStore } from '../../utils/assetPreloader';
+import { startAssetPreload, usePreloaderSelector } from '../../utils/assetPreloader';
 import { BrandLogo } from './BrandLogo';
 
 const MANIFESTO_PHRASES = [
@@ -19,7 +19,8 @@ const PHRASE_EXIT_DURATION_MS = 300;
  * lifting like a clean theater curtain when ready.
  */
 export function PreloaderScreen() {
-  const { progress, isReady } = usePreloaderStore();
+  const progress = usePreloaderSelector((s) => s.progress);
+  const isReady = usePreloaderSelector((s) => s.isReady);
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [prevPhraseIndex, setPrevPhraseIndex] = useState<number | null>(null);
   const [seenFourthPhrase, setSeenFourthPhrase] = useState(false);

@@ -1,7 +1,22 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { memo, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { experienceState, useExperienceStore } from '../../hooks/useExperienceStore';
+import { experienceState, useExperienceSelector } from '../../hooks/useExperienceStore';
+
+let sharedBladeGeometry: THREE.ShapeGeometry | null = null;
+
+function getBladeGeometry(): THREE.ShapeGeometry {
+  if (!sharedBladeGeometry) {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(0.46, 0.08);
+    shape.lineTo(0.42, 0.34);
+    shape.lineTo(0.05, 0.24);
+    shape.closePath();
+    sharedBladeGeometry = new THREE.ShapeGeometry(shape);
+  }
+  return sharedBladeGeometry;
+}
 
 interface ProceduralCinemaLensProps {
   visible?: boolean;
@@ -14,35 +29,21 @@ interface ProceduralCinemaLensProps {
  * and an emissive #FF0829 REC tally ring.
  * Serves both as a zero-crash fallback for GLB loads and as Rig #4.
  */
-export function ProceduralCinemaLens({
+export const ProceduralCinemaLens = memo(function ProceduralCinemaLens({
   visible = true,
   scale = 1,
 }: ProceduralCinemaLensProps) {
-  const { reducedMotion } = useExperienceStore();
+  const reducedMotion = useExperienceSelector((s) => s.reducedMotion);
   const groupRef = useRef<THREE.Group>(null);
   const bladesRef = useRef<THREE.Mesh[]>([]);
   const focusRingRef = useRef<THREE.Mesh>(null);
 
-  const bladeGeometry = useMemo(() => {
-    const shape = new THREE.Shape();
-    shape.moveTo(0, 0);
-    shape.lineTo(0.46, 0.08);
-    shape.lineTo(0.42, 0.34);
-    shape.lineTo(0.05, 0.24);
-    shape.closePath();
-    return new THREE.ShapeGeometry(shape);
-  }, []);
+  const bladeGeometry = useMemo(() => getBladeGeometry(), []);
 
   const bladeAngles = useMemo(
     () => Array.from({ length: 8 }, (_, idx) => (idx / 8) * Math.PI * 2),
     []
   );
-
-  useEffect(() => {
-    return () => {
-      bladeGeometry.dispose();
-    };
-  }, [bladeGeometry]);
 
   useFrame((state, delta) => {
     if (!visible || !groupRef.current) return;
@@ -153,14 +154,12 @@ export function ProceduralCinemaLens({
       <mesh position={[0, 0, 0.42]} scale={[1, 1, 0.22]}>
         <sphereGeometry args={[0.98, 40, 24]} />
         <meshPhysicalMaterial
-          color="#ffffff"
-          transmission={0.88}
-          opacity={1}
+          color="#1a1c22"
+          opacity={0.34}
           transparent
-          roughness={0.04}
-          metalness={0.05}
-          ior={1.56}
-          thickness={0.55}
+          depthWrite={false}
+          roughness={0.05}
+          metalness={0.12}
           reflectivity={0.95}
           clearcoat={1}
           clearcoatRoughness={0.05}
@@ -180,4 +179,4 @@ export function ProceduralCinemaLens({
       </mesh>
     </group>
   );
-}
+});

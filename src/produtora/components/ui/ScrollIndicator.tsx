@@ -4,7 +4,7 @@ import { ACTS } from '../../data/portfolioData';
 import {
   experienceState,
   navigateToSection,
-  useExperienceStore,
+  useExperienceSelector,
 } from '../../hooks/useExperienceStore';
 
 function formatTimecode(progress: number): string {
@@ -17,8 +17,17 @@ function formatTimecode(progress: number): string {
   return `00:${pad(mins)}:${pad(secs)}:${pad(frames)}`;
 }
 
+function setNodeText(el: HTMLElement | null, value: string): void {
+  if (!el) return;
+  if (el.firstChild) {
+    el.firstChild.nodeValue = value;
+  } else {
+    el.textContent = value;
+  }
+}
+
 export function ScrollIndicator() {
-  const { activeSection } = useExperienceStore();
+  const activeSection = useExperienceSelector((s) => s.activeSection);
   const barRef = useRef<HTMLDivElement>(null);
   const percentRef = useRef<HTMLSpanElement>(null);
   const timecodeRef = useRef<HTMLSpanElement>(null);
@@ -33,12 +42,11 @@ export function ScrollIndicator() {
       if (barRef.current) {
         barRef.current.style.transform = `scaleY(${Math.max(0.02, p)})`;
       }
-      if (percentRef.current) {
-        percentRef.current.textContent = `${String(Math.round(p * 100)).padStart(3, '0')}%`;
-      }
-      if (timecodeRef.current) {
-        timecodeRef.current.textContent = formatTimecode(p);
-      }
+      setNodeText(
+        percentRef.current,
+        `${String(Math.round(p * 100)).padStart(3, '0')}%`
+      );
+      setNodeText(timecodeRef.current, formatTimecode(p));
     };
 
     updateHud();

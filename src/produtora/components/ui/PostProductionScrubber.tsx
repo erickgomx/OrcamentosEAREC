@@ -9,14 +9,15 @@ import {
 import {
   getScrollSequencePools,
   type SequencePool,
-  usePreloaderStore,
+  startBackgroundSequencePreload,
+  usePreloaderSelector,
 } from '../../utils/assetPreloader';
 import { SCROLL_SEQUENCE_COUNTS } from '../../utils/assetPaths';
 
 function findNearestLoadedImage(
   pool: SequencePool,
   targetIdx: number
-): HTMLImageElement | null {
+): ImageBitmap | HTMLImageElement | null {
   const clamped = Math.max(0, Math.min(pool.count - 1, targetIdx));
   if (pool.loadedFlags[clamped] === 1 && pool.images[clamped]) {
     return pool.images[clamped];
@@ -32,6 +33,14 @@ function findNearestLoadedImage(
     }
   }
   return null;
+}
+
+function isFrameDrawable(img: ImageBitmap | HTMLImageElement | null): img is ImageBitmap | HTMLImageElement {
+  if (!img) return false;
+  if ('naturalWidth' in img) {
+    return img.complete && img.naturalWidth > 0;
+  }
+  return img.width > 0 && img.height > 0;
 }
 
 function drawCanvasFallbackGrid(
@@ -97,7 +106,14 @@ export function PostProductionScrubber() {
   const scope1PoolRef = useRef<SequencePool>(sharedPools.scope1);
   const scope2PoolRef = useRef<SequencePool>(sharedPools.scope2);
 
-  const { isReady, assetsLoaded } = usePreloaderStore();
+  const isReady = usePreloaderSelector((s) => s.isReady);
+  const assetsLoaded = usePreloaderSelector((s) => s.assetsLoaded);
+
+  useEffect(() => {
+    if (assetsLoaded || isReady) {
+      startBackgroundSequencePreload();
+    }
+  }, [assetsLoaded, isReady]);
 
   useEffect(() => {
     let lastDrawnTimeline = -1;
@@ -107,19 +123,22 @@ export function PostProductionScrubber() {
     let lastDrawnScope2 = -1;
     let lastDrawnScope2Loaded = false;
 
+    const timelineCtx = timelineCanvasRef.current?.getContext('2d', { alpha: false }) ?? null;
+    const scope1Ctx = scope1CanvasRef.current?.getContext('2d', { alpha: false }) ?? null;
+    const scope2Ctx = scope2CanvasRef.current?.getContext('2d', { alpha: false }) ?? null;
+
     const drawPoolToCanvas = (
       canvas: HTMLCanvasElement | null,
+      ctx: CanvasRenderingContext2D | null,
       pool: SequencePool,
       frameIdx: number,
       fallbackLabel: string,
       localProgress: number
     ) => {
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
+      if (!canvas || !ctx) return;
 
       const img = findNearestLoadedImage(pool, frameIdx);
-      if (img && img.complete && img.naturalWidth > 0) {
+      if (isFrameDrawable(img)) {
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       } else {
         drawCanvasFallbackGrid(
@@ -135,6 +154,7 @@ export function PostProductionScrubber() {
     if (assetsLoaded || isReady) {
       drawPoolToCanvas(
         timelineCanvasRef.current,
+        timelineCtx,
         timelinePoolRef.current,
         0,
         'PREMIERE TIMELINE // BUFFERING',
@@ -142,6 +162,7 @@ export function PostProductionScrubber() {
       );
       drawPoolToCanvas(
         scope1CanvasRef.current,
+        scope1Ctx,
         scope1PoolRef.current,
         0,
         'LUMETRI WAVEFORM // IRE',
@@ -149,6 +170,7 @@ export function PostProductionScrubber() {
       );
       drawPoolToCanvas(
         scope2CanvasRef.current,
+        scope2Ctx,
         scope2PoolRef.current,
         0,
         'RGB PARADE // COLOR',
@@ -161,16 +183,25 @@ export function PostProductionScrubber() {
     let lastMouseX = Number.NaN;
     let lastMouseY = Number.NaN;
     let lastWasDesktop: boolean | null = null;
+    let measureRaf = 0;
 
     const measureSection = () => {
       refreshSectionAnchors();
       lastTransformProgress = -1;
     };
 
+    const scheduleMeasure = () => {
+      if (measureRaf) return;
+      measureRaf = requestAnimationFrame(() => {
+        measureRaf = 0;
+        measureSection();
+      });
+    };
+
     measureSection();
-    const ro = new ResizeObserver(measureSection);
+    const ro = new ResizeObserver(scheduleMeasure);
     if (sectionRef.current) ro.observe(sectionRef.current);
-    window.addEventListener('resize', measureSection, { passive: true });
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
 
     const tick = () => {
       if (experienceState.sectionBounds.post.height <= 0) {
@@ -259,6 +290,7 @@ export function PostProductionScrubber() {
       if (tlIdx !== lastDrawnTimeline || (tlLoaded && !lastDrawnTimelineLoaded)) {
         drawPoolToCanvas(
           timelineCanvasRef.current,
+          timelineCtx,
           timelinePoolRef.current,
           tlIdx,
           'PREMIERE TIMELINE // BUFFERING',
@@ -272,6 +304,7 @@ export function PostProductionScrubber() {
       if (s1Idx !== lastDrawnScope1 || (s1Loaded && !lastDrawnScope1Loaded)) {
         drawPoolToCanvas(
           scope1CanvasRef.current,
+          scope1Ctx,
           scope1PoolRef.current,
           s1Idx,
           'LUMETRI WAVEFORM // IRE',
@@ -285,6 +318,7 @@ export function PostProductionScrubber() {
       if (s2Idx !== lastDrawnScope2 || (s2Loaded && !lastDrawnScope2Loaded)) {
         drawPoolToCanvas(
           scope2CanvasRef.current,
+          scope2Ctx,
           scope2PoolRef.current,
           s2Idx,
           'RGB PARADE // COLOR',
@@ -297,8 +331,9 @@ export function PostProductionScrubber() {
 
     gsap.ticker.add(tick);
     return () => {
+      if (measureRaf) cancelAnimationFrame(measureRaf);
       ro.disconnect();
-      window.removeEventListener('resize', measureSection);
+      window.removeEventListener('resize', scheduleMeasure);
       gsap.ticker.remove(tick);
     };
   }, [assetsLoaded, isReady]);

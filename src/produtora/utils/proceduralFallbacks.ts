@@ -118,35 +118,41 @@ export function createProceduralPosterTexture(
   category: string,
   indexLabel: string
 ): THREE.CanvasTexture {
-  const width = 540;
-  const height = 960;
+  const logicalW = 540;
+  const logicalH = 960;
+  const scale = 2 / 3;
+  const width = Math.round(logicalW * scale);
+  const height = Math.round(logicalH * scale);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
+    ctx.save();
+    ctx.scale(scale, scale);
+
     // Deep studio background
-    const bg = ctx.createLinearGradient(0, 0, width, height);
+    const bg = ctx.createLinearGradient(0, 0, logicalW, logicalH);
     bg.addColorStop(0, '#121010');
     bg.addColorStop(0.55, '#070707');
     bg.addColorStop(1, '#1A0408');
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, 0, logicalW, logicalH);
 
     // Subtle film grid lines
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
     ctx.lineWidth = 1;
-    for (let x = 90; x < width; x += 90) {
+    for (let x = 90; x < logicalW; x += 90) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
+      ctx.lineTo(x, logicalH);
       ctx.stroke();
     }
-    for (let y = 120; y < height; y += 120) {
+    for (let y = 120; y < logicalH; y += 120) {
       ctx.beginPath();
       ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
+      ctx.lineTo(logicalW, y);
       ctx.stroke();
     }
 
@@ -157,9 +163,9 @@ export function createProceduralPosterTexture(
     const len = 36;
     const corners: [number, number, number, number][] = [
       [pad, pad, 1, 1],
-      [width - pad, pad, -1, 1],
-      [pad, height - pad, 1, -1],
-      [width - pad, height - pad, -1, -1],
+      [logicalW - pad, pad, -1, 1],
+      [pad, logicalH - pad, 1, -1],
+      [logicalW - pad, logicalH - pad, -1, -1],
     ];
     for (const [cx, cy, sx, sy] of corners) {
       ctx.beginPath();
@@ -183,24 +189,25 @@ export function createProceduralPosterTexture(
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(width / 2 - 22, height / 2);
-    ctx.lineTo(width / 2 + 22, height / 2);
-    ctx.moveTo(width / 2, height / 2 - 22);
-    ctx.lineTo(width / 2, height / 2 + 22);
+    ctx.moveTo(logicalW / 2 - 22, logicalH / 2);
+    ctx.lineTo(logicalW / 2 + 22, logicalH / 2);
+    ctx.moveTo(logicalW / 2, logicalH / 2 - 22);
+    ctx.lineTo(logicalW / 2, logicalH / 2 + 22);
     ctx.stroke();
 
     // Category & Title
     ctx.fillStyle = '#FF0829';
     ctx.font = 'bold 16px monospace';
-    ctx.fillText(category.toUpperCase(), 48, height - 150);
+    ctx.fillText(category.toUpperCase(), 48, logicalH - 150);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 34px sans-serif';
-    ctx.fillText(title, 48, height - 102, width - 96);
+    ctx.fillText(title, 48, logicalH - 102, logicalW - 96);
 
     ctx.fillStyle = '#9D978D';
     ctx.font = '15px monospace';
-    ctx.fillText('EA REC MIDIA // 4K 60FPS', 48, height - 62);
+    ctx.fillText('EA REC MIDIA // 4K 60FPS', 48, logicalH - 62);
+    ctx.restore();
   }
 
   const texture = new THREE.CanvasTexture(canvas);

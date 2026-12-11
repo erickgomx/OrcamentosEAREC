@@ -9,17 +9,19 @@ import {
   setPointerActive,
   setViewportFlags,
   updateScrollMetrics,
-  useExperienceStore,
+  useExperienceSelector,
 } from './useExperienceStore';
-import { getPreloaderSnapshot, usePreloaderStore } from '../utils/assetPreloader';
+import { getPreloaderSnapshot, usePreloaderSelector } from '../utils/assetPreloader';
 
 /**
  * Canonical Lenis + GSAP ticker single-loop synchronization.
  * Keeps DOM section anchor waypoints synchronized with layout changes.
  */
 export function useSmoothScroll(): void {
-  const { modalCase } = useExperienceStore();
-  const { isReady } = usePreloaderStore();
+  const hasOverlayOpen = useExperienceSelector(
+    (s) => Boolean(s.modalCase) || s.isLightboxOpen
+  );
+  const isReady = usePreloaderSelector((s) => s.isReady);
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
@@ -106,9 +108,11 @@ export function useSmoothScroll(): void {
         if (!lenis) return;
 
         const preloaderReady = getPreloaderSnapshot().isReady;
+        const snap = getExperienceSnapshot();
         const hasOpenDialog =
           document.body.style.overflow === 'hidden' ||
-          getExperienceSnapshot().modalCase !== null;
+          snap.modalCase !== null ||
+          snap.isLightboxOpen;
 
         if (!preloaderReady) {
           lastUserInteractionTime = now;
@@ -118,10 +122,7 @@ export function useSmoothScroll(): void {
         }
 
         const idleElapsed = now - lastUserInteractionTime;
-        const maxScroll = Math.max(
-          0,
-          document.documentElement.scrollHeight - window.innerHeight
-        );
+        const maxScroll = experienceState.maxScroll;
 
         const canAutoScroll =
           !isTouchDown &&
@@ -183,9 +184,11 @@ export function useSmoothScroll(): void {
         const dt = Math.max(0.004, Math.min((now - lastFrameTimestamp) / 1000, 0.05));
         lastFrameTimestamp = now;
         const preloaderReady = getPreloaderSnapshot().isReady;
+        const snap = getExperienceSnapshot();
         const hasOpenDialog =
           document.body.style.overflow === 'hidden' ||
-          getExperienceSnapshot().modalCase !== null;
+          snap.modalCase !== null ||
+          snap.isLightboxOpen;
 
         if (!preloaderReady) {
           lastUserInteractionTime = now;
@@ -195,10 +198,7 @@ export function useSmoothScroll(): void {
         }
 
         const idleElapsed = now - lastUserInteractionTime;
-        const maxScroll = Math.max(
-          0,
-          document.documentElement.scrollHeight - window.innerHeight
-        );
+        const maxScroll = experienceState.maxScroll;
 
         const canAutoScroll =
           !isTouchDown &&
@@ -341,6 +341,7 @@ export function useSmoothScroll(): void {
 
     return () => {
       resizeObserver.disconnect();
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
       mediaMobile.removeEventListener('change', syncFlags);
       mediaMotion.removeEventListener('change', syncFlags);
       window.removeEventListener('wheel', handleUserScrollInput);
@@ -396,9 +397,9 @@ export function useSmoothScroll(): void {
     return () => cancelAnimationFrame(rafId);
   }, [isReady]);
 
-  // Freeze background scroll when project modal is open
+  // Freeze background scroll when project modal or photo lightbox is open
   useEffect(() => {
-    if (modalCase) {
+    if (hasOverlayOpen) {
       document.body.style.overflow = 'hidden';
       lenisRef.current?.stop();
     } else if (isReady) {
@@ -412,5 +413,5 @@ export function useSmoothScroll(): void {
         lenisRef.current?.start();
       }
     };
-  }, [modalCase, isReady]);
+  }, [hasOverlayOpen, isReady]);
 }

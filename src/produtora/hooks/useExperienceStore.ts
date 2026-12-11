@@ -130,6 +130,7 @@ export function refreshSectionAnchors(): void {
   experienceState.viewport.width = vw;
   experienceState.viewport.height = vh;
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+  experienceState.maxScroll = maxScroll;
 
   const postB = getElementDocBounds('act-post');
   if (postB) experienceState.sectionBounds.post = postB;
@@ -296,6 +297,7 @@ export const experienceState = {
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
     height: typeof window !== 'undefined' ? window.innerHeight : 900,
   },
+  maxScroll: 1,
   sectionBounds: {
     post: { top: 0, height: 0 },
     gallery: { top: 0, height: 0 },
@@ -313,6 +315,7 @@ interface UIExperienceState {
   hoveredCaseId: number | null;
   reelBuffering: Record<number, boolean>;
   modalCase: CaseItem | null;
+  isLightboxOpen: boolean;
   isAudioMuted: boolean;
   isMobile: boolean;
   reducedMotion: boolean;
@@ -324,6 +327,7 @@ let uiState: UIExperienceState = {
   hoveredCaseId: null,
   reelBuffering: Object.fromEntries(PORTFOLIO_CASES.map((c) => [c.id, true])),
   modalCase: null,
+  isLightboxOpen: false,
   isAudioMuted: true,
   isMobile: experienceState.isMobile,
   reducedMotion: experienceState.reducedMotion,
@@ -353,6 +357,14 @@ export function useExperienceStore(): UIExperienceState {
     subscribeExperience,
     getExperienceSnapshot,
     getExperienceSnapshot
+  );
+}
+
+export function useExperienceSelector<T>(selector: (state: UIExperienceState) => T): T {
+  return useSyncExternalStore(
+    subscribeExperience,
+    () => selector(getExperienceSnapshot()),
+    () => selector(getExperienceSnapshot())
   );
 }
 
@@ -444,11 +456,19 @@ export function setHoveredCaseId(id: number | null): void {
 }
 
 export function setModalCase(item: CaseItem | null): void {
+  if (uiState.modalCase === item) return;
   uiState = { ...uiState, modalCase: item };
   emitChange();
 }
 
+export function setIsLightboxOpen(open: boolean): void {
+  if (uiState.isLightboxOpen === open) return;
+  uiState = { ...uiState, isLightboxOpen: open };
+  emitChange();
+}
+
 export function setIsAudioMuted(muted: boolean): void {
+  if (uiState.isAudioMuted === muted) return;
   uiState = { ...uiState, isAudioMuted: muted };
   emitChange();
 }

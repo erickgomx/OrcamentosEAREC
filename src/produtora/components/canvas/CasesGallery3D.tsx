@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ThreeEvent, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CaseItem, PORTFOLIO_CASES } from '../../data/portfolioData';
@@ -7,16 +7,28 @@ import {
   setHoveredCaseId,
   setModalCase,
   setReelBufferingState,
-  useExperienceStore,
+  useExperienceSelector,
 } from '../../hooks/useExperienceStore';
 import { TEXTURE_PATHS } from '../../utils/assetPaths';
-import { usePreloaderStore } from '../../utils/assetPreloader';
+import { usePreloaderSelector } from '../../utils/assetPreloader';
 import { disposeVideoElement } from '../../utils/dispose';
 import {
   createProceduralDisplacementTexture,
   createProceduralPosterTexture,
   loadTextureWithFallback,
 } from '../../utils/proceduralFallbacks';
+
+let sharedNeutralDisplacementTexture: THREE.DataTexture | null = null;
+function getNeutralDisplacementTexture(): THREE.DataTexture {
+  if (!sharedNeutralDisplacementTexture) {
+    const tex = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.needsUpdate = true;
+    sharedNeutralDisplacementTexture = tex;
+  }
+  return sharedNeutralDisplacementTexture;
+}
 
 const SPIRAL_VERTEX_SHADER = /* glsl */ `
 precision highp float;
@@ -108,7 +120,7 @@ interface SpiralVideoCardProps {
   isPreloaderReady: boolean;
 }
 
-function SpiralVideoCard({
+const SpiralVideoCard = memo(function SpiralVideoCard({
   item,
   index,
   displacementTexture,
@@ -123,66 +135,75 @@ function SpiralVideoCard({
   const hoverValueRef = useRef(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const videoTextureRef = useRef<THREE.VideoTexture | null>(null);
+  const playPendingRef = useRef(false);
   const isLoadingRef = useRef(1);
   const [videoActivated, setVideoActivated] = useState(false);
   const videoActivatedRef = useRef(false);
+  const displacementRef = useRef(displacementTexture);
+  displacementRef.current = displacementTexture;
 
-  const posterTexture = useMemo(
-    () => createProceduralPosterTexture(item.title, item.category, item.code),
-    [item.title, item.category, item.code]
-  );
-
-  // Exact aspect-ratio geometry: 16:9 widescreen, 3:4 editorial portrait, or 9:16 vertical
-  const geometry = useMemo(() => {
-    if (item.aspect === '16:9') {
-      return isMobile
-        ? new THREE.PlaneGeometry(2.15, 1.21, 10, 8)
-        : new THREE.PlaneGeometry(3.2, 1.8, 28, 20);
-    }
-    if (item.aspect === '3:4') {
-      return isMobile
-        ? new THREE.PlaneGeometry(1.5, 2.0, 10, 12)
-        : new THREE.PlaneGeometry(1.92, 2.56, 26, 30);
-    }
-    return isMobile
-      ? new THREE.PlaneGeometry(1.18, 2.1, 8, 12)
-      : new THREE.PlaneGeometry(1.48, 2.63, 24, 32);
-  }, [item.aspect, isMobile]);
-
-  const material = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        uniforms: {
-          uTexture: { value: posterTexture },
-          uDisplacementMap: { value: displacementTexture },
-          uTime: { value: 0 },
-          uVelocity: { value: 0 },
-          uHover: { value: 0 },
-          uFocus: { value: 1 },
-          uOpacity: { value: 0 },
-          uLoading: { value: 1 },
-        },
-        vertexShader: SPIRAL_VERTEX_SHADER,
-        fragmentShader: SPIRAL_FRAGMENT_SHADER,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        toneMapped: false,
-      }),
-    [posterTexture, displacementTexture]
-  );
+  const [resources, setResources] = useState<{
+    posterTexture: THREE.CanvasTexture;
+    material: THREE.ShaderMaterial;
+  } | null>(null);
 
   useEffect(() => {
-    material.uniforms.uDisplacementMap.value = displacementTexture;
-  }, [displacementTexture, material]);
+    const posterTexture = createProceduralPosterTexture(
+      item.title,
+      item.category,
+      item.code
+    );
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        uTexture: { value: posterTexture },
+        uDisplacementMap: { value: displacementRef.current },
+        uTime: { value: 0 },
+        uVelocity: { value: 0 },
+        uHover: { value: 0 },
+        uFocus: { value: 1 },
+        uOpacity: { value: 0 },
+        uLoading: { value: 1 },
+      },
+      vertexShader: SPIRAL_VERTEX_SHADER,
+      fragmentShader: SPIRAL_FRAGMENT_SHADER,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    setResources({ posterTexture, material });
+
+    return () => {
+      posterTexture.dispose();
+      material.dispose();
+    };
+  }, [item.title, item.category, item.code]);
+
+  // Exact aspect-ratio geometry args: 16:9 widescreen, 3:4 editorial portrait, or 9:16 vertical
+  const planeArgs = useMemo<[number, number, number, number]>(() => {
+    if (item.aspect === '16:9') {
+      return isMobile ? [2.15, 1.21, 10, 8] : [3.2, 1.8, 28, 20];
+    }
+    if (item.aspect === '3:4') {
+      return isMobile ? [1.5, 2.0, 10, 12] : [1.92, 2.56, 26, 30];
+    }
+    return isMobile ? [1.18, 2.1, 8, 12] : [1.48, 2.63, 24, 32];
+  }, [item.aspect, isMobile]);
+
+  useEffect(() => {
+    if (!resources) return;
+    resources.material.uniforms.uDisplacementMap.value = displacementTexture;
+  }, [displacementTexture, resources]);
 
   useEffect(() => {
     // Wait until Preloader opens AND user approaches the gallery before streaming MP4s
-    if (!isPreloaderReady || !videoActivated) return;
+    if (!resources || !isPreloaderReady || !videoActivated) return;
 
+    const { material, posterTexture } = resources;
     let active = true;
     setReelBufferingState(item.id, true);
     isLoadingRef.current = 1;
+    playPendingRef.current = false;
 
     const video = document.createElement('video');
     video.src = item.videoUrl;
@@ -231,6 +252,7 @@ function SpiralVideoCard({
 
     return () => {
       active = false;
+      playPendingRef.current = false;
       video.removeEventListener('loadeddata', markReady);
       video.removeEventListener('canplay', markReady);
       video.removeEventListener('playing', markReady);
@@ -240,20 +262,15 @@ function SpiralVideoCard({
       videoTextureRef.current?.dispose();
       videoTextureRef.current = null;
       videoRef.current = null;
+      material.uniforms.uTexture.value = posterTexture;
+      setReelBufferingState(item.id, false);
     };
-  }, [isPreloaderReady, videoActivated, item.id, item.videoUrl, material, posterTexture]);
-
-  useEffect(() => {
-    return () => {
-      geometry.dispose();
-      posterTexture.dispose();
-      material.dispose();
-    };
-  }, [geometry, posterTexture, material]);
+  }, [resources, isPreloaderReady, videoActivated, item.id, item.videoUrl]);
 
   useFrame((state, delta) => {
     const mesh = meshRef.current;
-    if (!mesh) return;
+    if (!mesh || !resources) return;
+    const { material } = resources;
 
     const dt = Math.min(delta, 1 / 30);
     const t = reducedMotion ? 0 : state.clock.elapsedTime;
@@ -303,35 +320,50 @@ function SpiralVideoCard({
     const scaleTarget = 0.86 + focus * 0.14 + hoverValueRef.current * 0.04;
     mesh.scale.setScalar(THREE.MathUtils.lerp(mesh.scale.x, scaleTarget, lambda));
 
-    const activateDist = isMobile ? 9 : 14;
-    const activateRel = isMobile ? 1.15 : 1.8;
-    // Lazy-activate video streaming only when user scrolls near the gallery
+    const activateDist = isMobile ? 7.5 : 10.5;
+    const activateRel = isMobile ? 1.1 : 1.55;
+    // Lazy-activate video streaming only when user approaches the gallery & card
     if (
       !videoActivatedRef.current &&
       isPreloaderReady &&
-      (distFromGalleryY < activateDist || experienceState.scrollProgress > 0.28) &&
-      (index <= (isMobile ? 0 : 1) || Math.abs(rel) < activateRel)
+      distFromGalleryY < activateDist &&
+      Math.abs(rel) < activateRel
     ) {
       videoActivatedRef.current = true;
       setVideoActivated(true);
+    } else if (
+      videoActivatedRef.current &&
+      (distFromGalleryY > 15 || Math.abs(rel) > 2.8)
+    ) {
+      videoActivatedRef.current = false;
+      setVideoActivated(false);
     }
 
-    // Playback & audio sync for spiral cards: decode/play only the active/adjacent card to avoid multi-HD video stalls
+    // Playback & audio sync for spiral cards: decode/play only the single centered card
     const v = videoRef.current;
     if (v) {
       const shouldPlay =
         mesh.visible &&
         !hasModalOpen &&
-        Math.abs(rel) < 0.68 &&
+        Math.abs(rel) < 0.48 &&
         sectionVisibility > 0.25;
       const isCenterFocused = Math.abs(rel) < 0.42 && sectionVisibility > 0.6;
-      v.muted = isAudioMuted || !isCenterFocused || hasModalOpen;
+      const nextMuted =
+        item.hasAudio === false || isAudioMuted || !isCenterFocused || hasModalOpen;
+      if (v.muted !== nextMuted) {
+        v.muted = nextMuted;
+      }
 
-      if (shouldPlay && v.paused && v.readyState >= 2) {
-        v.play().catch(() => {
-          v.muted = true;
-          v.play().catch(() => {});
-        });
+      if (shouldPlay && v.paused && v.readyState >= 2 && !playPendingRef.current) {
+        playPendingRef.current = true;
+        v.play()
+          .catch(() => {
+            v.muted = true;
+            return v.play().catch(() => {});
+          })
+          .finally(() => {
+            playPendingRef.current = false;
+          });
       } else if (!shouldPlay && !v.paused) {
         v.pause();
       }
@@ -370,51 +402,55 @@ function SpiralVideoCard({
     setModalCase(item);
   };
 
+  if (!resources) return null;
+
   return (
     <mesh
       ref={meshRef}
-      geometry={geometry}
-      material={material}
+      material={resources.material}
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
       onClick={handleClick}
-    />
+    >
+      <planeGeometry args={planeArgs} />
+    </mesh>
   );
-}
+});
 
 /**
  * Act 4 (Y = -32.5): Interactive 3D Spiral Gallery revealing all 5 Reels 1 by 1
  * as the user scrolls down through #act-gallery.
  */
-export function CasesGallery3D() {
-  const { isMobile, reducedMotion, isAudioMuted, modalCase } = useExperienceStore();
-  const { isReady } = usePreloaderStore();
+export const CasesGallery3D = memo(function CasesGallery3D() {
+  const isMobile = useExperienceSelector((s) => s.isMobile);
+  const reducedMotion = useExperienceSelector((s) => s.reducedMotion);
+  const isAudioMuted = useExperienceSelector((s) => s.isAudioMuted);
+  const hasModalOpen = useExperienceSelector((s) => Boolean(s.modalCase));
+  const isReady = usePreloaderSelector((s) => s.isReady);
+
   const [displacementTexture, setDisplacementTexture] = useState<THREE.Texture>(() =>
-    createProceduralDisplacementTexture()
+    getNeutralDisplacementTexture()
   );
 
   useEffect(() => {
-    let activeTexture = displacementTexture;
+    let ownedTexture: THREE.Texture | null = null;
     const cancelLoad = loadTextureWithFallback(
       TEXTURE_PATHS.displacementMap,
-      () => activeTexture,
+      () => createProceduralDisplacementTexture(),
       (loaded) => {
-        if (loaded !== activeTexture) {
-          const prev = activeTexture;
-          activeTexture = loaded;
-          setDisplacementTexture(loaded);
-          prev.dispose();
+        if (ownedTexture && ownedTexture !== loaded) {
+          ownedTexture.dispose();
         }
+        ownedTexture = loaded;
+        setDisplacementTexture(loaded);
       }
     );
 
     return () => {
       cancelLoad();
-      activeTexture.dispose();
+      ownedTexture?.dispose();
       document.body.style.cursor = 'auto';
     };
-    // Run once on mount to load external displacement texture safely
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -428,10 +464,10 @@ export function CasesGallery3D() {
           isMobile={isMobile}
           reducedMotion={reducedMotion}
           isAudioMuted={isAudioMuted}
-          hasModalOpen={Boolean(modalCase)}
+          hasModalOpen={hasModalOpen}
           isPreloaderReady={isReady}
         />
       ))}
     </group>
   );
-}
+});

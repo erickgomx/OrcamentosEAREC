@@ -16,9 +16,10 @@ import {
   TEXTURE_PATHS,
 } from './assetPaths';
 import { PERF_TIER } from './devicePerf';
+import { disposeVideoElement } from './dispose';
 
 export interface SequencePool {
-  images: (HTMLImageElement | null)[];
+  images: (ImageBitmap | HTMLImageElement | null)[];
   loadedFlags: Uint8Array;
   count: number;
 }
@@ -126,6 +127,14 @@ export function usePreloaderStore(): PreloadState {
   );
 }
 
+export function usePreloaderSelector<T>(selector: (s: PreloadState) => T): T {
+  return useSyncExternalStore(
+    subscribePreloader,
+    () => selector(getPreloaderSnapshot()),
+    () => selector(getPreloaderSnapshot())
+  );
+}
+
 export function getPreloadedModel(id: string): THREE.Group | null {
   return preloadedModels.get(id) ?? null;
 }
@@ -150,6 +159,22 @@ function updateItemStatus(
   emit();
 }
 
+function sanitizePhysicalMaterial(mat: THREE.Material): void {
+  if (mat instanceof THREE.MeshPhysicalMaterial && mat.transmission > 0) {
+    mat.transmission = 0;
+    mat.transparent = true;
+    mat.opacity = Math.min(mat.opacity, 0.34);
+    mat.roughness = 0.06;
+    mat.metalness = 0.12;
+    mat.clearcoat = Math.min(mat.clearcoat || 0.4, 0.5);
+    mat.envMapIntensity = 2.0;
+    mat.depthWrite = false;
+    mat.needsUpdate = true;
+  } else if ('envMapIntensity' in mat) {
+    (mat as THREE.MeshStandardMaterial).envMapIntensity = 1.45;
+  }
+}
+
 /**
  * Safely merges static meshes sharing the same Material and compatible geometry
  * attributes to drastically reduce WebGL draw calls (e.g. 672 -> ~8 on DJI Drone).
@@ -162,6 +187,8 @@ function mergeStaticMeshesByMaterial(root: THREE.Object3D): THREE.Group {
     { material: THREE.Material; geos: THREE.BufferGeometry[] }
   >();
   const unmergedMeshes: THREE.Mesh[] = [];
+  const clonedSourceGeos = new Set<THREE.BufferGeometry>();
+  const keptGeos = new Set<THREE.BufferGeometry>();
 
   root.traverse((child) => {
     const mesh = child as THREE.Mesh;
@@ -170,10 +197,17 @@ function mergeStaticMeshesByMaterial(root: THREE.Object3D): THREE.Group {
     if (Array.isArray(mesh.material) || (mesh as THREE.SkinnedMesh).isSkinnedMesh) {
       const cloned = mesh.clone();
       cloned.applyMatrix4(mesh.matrixWorld);
+      if (Array.isArray(cloned.material)) {
+        cloned.material.forEach(sanitizePhysicalMaterial);
+      } else if (cloned.material) {
+        sanitizePhysicalMaterial(cloned.material);
+      }
+      keptGeos.add(mesh.geometry);
       unmergedMeshes.push(cloned);
       return;
     }
 
+    clonedSourceGeos.add(mesh.geometry);
     const bakedGeo = mesh.geometry.clone();
     bakedGeo.applyMatrix4(mesh.matrixWorld);
 
@@ -190,12 +224,16 @@ function mergeStaticMeshesByMaterial(root: THREE.Object3D): THREE.Group {
     bucket.geos.push(bakedGeo);
   });
 
+  for (const geo of clonedSourceGeos) {
+    if (!keptGeos.has(geo)) {
+      geo.dispose();
+    }
+  }
+
   const mergedGroup = new THREE.Group();
 
   for (const { material, geos } of buckets.values()) {
-    if ('envMapIntensity' in material) {
-      (material as THREE.MeshStandardMaterial).envMapIntensity = 1.45;
-    }
+    sanitizePhysicalMaterial(material);
 
     if (geos.length === 1) {
       mergedGroup.add(new THREE.Mesh(geos[0], material));
@@ -306,6 +344,25 @@ function preloadImage(url: string, retries = 2): Promise<HTMLImageElement | null
   });
 }
 
+async function decodeScaledFrame(
+  img: HTMLImageElement,
+  targetW: number,
+  targetH: number
+): Promise<ImageBitmap | HTMLImageElement> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(img, {
+        resizeWidth: targetW,
+        resizeHeight: targetH,
+        resizeQuality: 'medium',
+      });
+    } catch {
+      return img;
+    }
+  }
+  return img;
+}
+
 function preloadVideoMetadata(url: string, timeoutMs = 4500): Promise<void> {
   return new Promise((resolve) => {
     if (typeof document === 'undefined') {
@@ -321,6 +378,7 @@ function preloadVideoMetadata(url: string, timeoutMs = 4500): Promise<void> {
       video.onloadeddata = null;
       video.onloadedmetadata = null;
       video.onerror = null;
+      disposeVideoElement(video);
       resolve();
     };
     const timer = window.setTimeout(finish, timeoutMs);
@@ -375,9 +433,28 @@ export function startBackgroundModelsPreload(): void {
   })();
 }
 
+export function releaseScrollSequencePools(): void {
+  const pools: SequencePool[] = [
+    scrollPools.timeline,
+    scrollPools.scope1,
+    scrollPools.scope2,
+  ];
+  for (const pool of pools) {
+    for (let i = 0; i < pool.images.length; i++) {
+      const item = pool.images[i];
+      if (item && 'close' in item && typeof item.close === 'function') {
+        item.close();
+      }
+      pool.images[i] = null;
+    }
+    pool.loadedFlags.fill(0);
+  }
+  sequencePreloadStarted = false;
+}
+
 /**
- * Streams the 347 Timeline & Lumetri Scope frames in the background on first
- * user scroll/interaction so initial page load stays fast and lightweight.
+ * Streams the Timeline & Lumetri Scope frames in the background on first
+ * user scroll/interaction or after keyframe preload so memory stays bounded.
  */
 export function startBackgroundSequencePreload(): void {
   if (sequencePreloadStarted) return;
@@ -387,25 +464,31 @@ export function startBackgroundSequencePreload(): void {
     pool: SequencePool;
     zeroIndex: number;
     url: string;
+    targetW: number;
+    targetH: number;
   }
 
   const isSmallViewport = typeof window !== 'undefined' && window.innerWidth < 768;
-  const frameStride = isSmallViewport || PERF_TIER === 'low' ? 3 : PERF_TIER === 'mid' ? 2 : 1;
+  const frameStride = isSmallViewport || PERF_TIER === 'low' ? 3 : 2;
   const jobs: SequenceJob[] = [];
-  for (let i = 1; i < scrollPools.timeline.count; i += frameStride) {
+  for (let i = 0; i < scrollPools.timeline.count; i += frameStride) {
     jobs.push({
       pool: scrollPools.timeline,
       zeroIndex: i,
       url: getTimelineFrameUrl(i + 1),
+      targetW: 800,
+      targetH: 350,
     });
   }
   const maxScopeCount = Math.max(scrollPools.scope1.count, scrollPools.scope2.count);
-  for (let i = 1; i < maxScopeCount; i += frameStride) {
+  for (let i = 0; i < maxScopeCount; i += frameStride) {
     if (i < scrollPools.scope1.count) {
       jobs.push({
         pool: scrollPools.scope1,
         zeroIndex: i,
         url: getScope1FrameUrl(i + 1),
+        targetW: 480,
+        targetH: 270,
       });
     }
     if (i < scrollPools.scope2.count) {
@@ -413,15 +496,24 @@ export function startBackgroundSequencePreload(): void {
         pool: scrollPools.scope2,
         zeroIndex: i,
         url: getScope2FrameUrl(i + 1),
+        targetW: 480,
+        targetH: 270,
       });
     }
   }
 
-  void runConcurrentQueue(jobs, 4, async (job) => {
+  void runConcurrentQueue(jobs, 3, async (job) => {
     if (job.pool.loadedFlags[job.zeroIndex] === 1) return;
     const img = await preloadImage(job.url, 1);
     if (img) {
-      job.pool.images[job.zeroIndex] = img;
+      const decoded = await decodeScaledFrame(img, job.targetW, job.targetH);
+      if (job.pool.loadedFlags[job.zeroIndex] === 1) {
+        if ('close' in decoded && typeof decoded.close === 'function') {
+          decoded.close();
+        }
+        return;
+      }
+      job.pool.images[job.zeroIndex] = decoded;
       job.pool.loadedFlags[job.zeroIndex] = 1;
     }
   });
@@ -481,55 +573,69 @@ export function startAssetPreload(): Promise<void> {
     updateItemStatus('scroll-scopes', 'loading');
 
     const isSmallViewport = typeof window !== 'undefined' && window.innerWidth < 768;
-  const frameStride = isSmallViewport || PERF_TIER === 'low' ? 3 : PERF_TIER === 'mid' ? 2 : 1;
+    const frameStride = isSmallViewport || PERF_TIER === 'low' ? 3 : 2;
+    const keyframeStep = frameStride * 4;
 
     interface SequenceJob {
       kind: 'timeline' | 'scopes';
       pool: SequencePool;
       zeroIndex: number;
       url: string;
+      targetW: number;
+      targetH: number;
     }
 
-    const timelineJobs: SequenceJob[] = [];
+    const timelineKeyJobs: SequenceJob[] = [];
     for (let i = 0; i < scrollPools.timeline.count; i += frameStride) {
-      timelineJobs.push({
-        kind: 'timeline',
-        pool: scrollPools.timeline,
-        zeroIndex: i,
-        url: getTimelineFrameUrl(i + 1),
-      });
+      if (i === 0 || i % keyframeStep === 0) {
+        timelineKeyJobs.push({
+          kind: 'timeline',
+          pool: scrollPools.timeline,
+          zeroIndex: i,
+          url: getTimelineFrameUrl(i + 1),
+          targetW: 800,
+          targetH: 350,
+        });
+      }
     }
 
-    const scopeJobs: SequenceJob[] = [];
+    const scopeKeyJobs: SequenceJob[] = [];
     const maxScopeCount = Math.max(scrollPools.scope1.count, scrollPools.scope2.count);
     for (let i = 0; i < maxScopeCount; i += frameStride) {
-      if (i < scrollPools.scope1.count) {
-        scopeJobs.push({
-          kind: 'scopes',
-          pool: scrollPools.scope1,
-          zeroIndex: i,
-          url: getScope1FrameUrl(i + 1),
-        });
-      }
-      if (i < scrollPools.scope2.count) {
-        scopeJobs.push({
-          kind: 'scopes',
-          pool: scrollPools.scope2,
-          zeroIndex: i,
-          url: getScope2FrameUrl(i + 1),
-        });
+      if (i === 0 || i % keyframeStep === 0) {
+        if (i < scrollPools.scope1.count) {
+          scopeKeyJobs.push({
+            kind: 'scopes',
+            pool: scrollPools.scope1,
+            zeroIndex: i,
+            url: getScope1FrameUrl(i + 1),
+            targetW: 480,
+            targetH: 270,
+          });
+        }
+        if (i < scrollPools.scope2.count) {
+          scopeKeyJobs.push({
+            kind: 'scopes',
+            pool: scrollPools.scope2,
+            zeroIndex: i,
+            url: getScope2FrameUrl(i + 1),
+            targetW: 480,
+            targetH: 270,
+          });
+        }
       }
     }
 
-    const timelineTotal = Math.max(1, timelineJobs.length);
-    const scopesTotal = Math.max(1, scopeJobs.length);
+    const timelineTotal = Math.max(1, timelineKeyJobs.length);
+    const scopesTotal = Math.max(1, scopeKeyJobs.length);
     let timelineDone = 0;
     let scopesDone = 0;
 
     const runSequenceJob = async (job: SequenceJob) => {
       const img = await preloadImage(job.url, 2);
       if (img) {
-        job.pool.images[job.zeroIndex] = img;
+        const decoded = await decodeScaledFrame(img, job.targetW, job.targetH);
+        job.pool.images[job.zeroIndex] = decoded;
         job.pool.loadedFlags[job.zeroIndex] = 1;
       }
       if (job.kind === 'timeline') {
@@ -538,7 +644,7 @@ export function startAssetPreload(): Promise<void> {
         if (timelineDone === timelineTotal) {
           updateItemStatus('scroll-timeline', 'ready');
         }
-        if (timelineDone % 8 === 0 || timelineDone === timelineTotal) {
+        if (timelineDone % 4 === 0 || timelineDone === timelineTotal) {
           recalculateProgress(
             `Preparando o estúdio de edição (${Math.round((timelineDone / timelineTotal) * 100)}%)...`
           );
@@ -549,7 +655,7 @@ export function startAssetPreload(): Promise<void> {
         if (scopesDone === scopesTotal) {
           updateItemStatus('scroll-scopes', 'ready');
         }
-        if (scopesDone % 8 === 0 || scopesDone === scopesTotal) {
+        if (scopesDone % 4 === 0 || scopesDone === scopesTotal) {
           recalculateProgress(
             `Calibrando cores e luz (${Math.round((scopesDone / scopesTotal) * 100)}%)...`
           );
@@ -558,9 +664,11 @@ export function startAssetPreload(): Promise<void> {
     };
 
     const sequencesPromise = Promise.all([
-      runConcurrentQueue(timelineJobs, 6, runSequenceJob),
-      runConcurrentQueue(scopeJobs, 6, runSequenceJob),
-    ]);
+      runConcurrentQueue(timelineKeyJobs, 4, runSequenceJob),
+      runConcurrentQueue(scopeKeyJobs, 4, runSequenceJob),
+    ]).then(() => {
+      startBackgroundSequencePreload();
+    });
 
     updateItemStatus('photos', 'loading');
     const allPhotoUrls = [

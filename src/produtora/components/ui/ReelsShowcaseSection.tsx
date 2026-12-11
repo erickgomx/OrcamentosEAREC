@@ -5,7 +5,7 @@ import {
   scrollToReelIndex,
   setIsAudioMuted,
   setModalCase,
-  useExperienceStore,
+  useExperienceSelector,
 } from '../../hooks/useExperienceStore';
 
 /**
@@ -14,12 +14,10 @@ import {
  * appears 1 by 1 front-and-center as the user scrolls down.
  */
 export function ReelsShowcaseSection() {
-  const {
-    activeReelIndex,
-    reelBuffering,
-    isAudioMuted,
-    hoveredCaseId,
-  } = useExperienceStore();
+  const activeReelIndex = useExperienceSelector((s) => s.activeReelIndex);
+  const reelBuffering = useExperienceSelector((s) => s.reelBuffering);
+  const isAudioMuted = useExperienceSelector((s) => s.isAudioMuted);
+  const hoveredCaseId = useExperienceSelector((s) => s.hoveredCaseId);
 
   const currentCase =
     PORTFOLIO_CASES.find((c) => c.id === hoveredCaseId) ??
@@ -27,6 +25,7 @@ export function ReelsShowcaseSection() {
     PORTFOLIO_CASES[0];
 
   const isCurrentLoading = Boolean(reelBuffering[currentCase.id]);
+  const hasAudio = currentCase.hasAudio !== false;
   const stageRef = useRef<HTMLDivElement | null>(null);
   const activeReelIndexRef = useRef(activeReelIndex);
   const currentCaseRef = useRef(currentCase);
@@ -227,24 +226,26 @@ export function ReelsShowcaseSection() {
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsAudioMuted(!isAudioMuted)}
-              aria-label={isAudioMuted ? 'Ativar áudio da espiral' : 'Silenciar áudio'}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-mono text-[#F5F3F1] hover:border-[#FF0829]/60 transition-colors"
-            >
-              {isAudioMuted ? (
-                <>
-                  <VolumeX className="w-3.5 h-3.5 text-[#B3ADA3]" />
-                  <span className="hidden sm:inline">Mudo</span>
-                </>
-              ) : (
-                <>
-                  <Volume2 className="w-3.5 h-3.5 text-[#FF0829]" />
-                  <span className="hidden sm:inline">Som Ativo</span>
-                </>
-              )}
-            </button>
+            {hasAudio && (
+              <button
+                type="button"
+                onClick={() => setIsAudioMuted(!isAudioMuted)}
+                aria-label={isAudioMuted ? 'Ativar áudio da espiral' : 'Silenciar áudio'}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-mono text-[#F5F3F1] hover:border-[#FF0829]/60 transition-colors"
+              >
+                {isAudioMuted ? (
+                  <>
+                    <VolumeX className="w-3.5 h-3.5 text-[#B3ADA3]" />
+                    <span className="hidden sm:inline">Mudo</span>
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="w-3.5 h-3.5 text-[#FF0829]" />
+                    <span className="hidden sm:inline">Som Ativo</span>
+                  </>
+                )}
+              </button>
+            )}
 
             <button
               type="button"

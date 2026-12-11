@@ -26,6 +26,7 @@ export interface CaseItem {
   category: string;
   aspect: '16:9' | '9:16' | '3:4';
   videoUrl: string;
+  hasAudio?: boolean;
   duration: string;
   cameraUsed: string;
   colorProfile: string;
@@ -168,6 +169,7 @@ export const HARDWARE_RIGS: HardwareItem[] = [
  * 1. Coloque o arquivo .mp4 em: public/REELS/ (ex.: "Reel (6).mp4").
  * 2. Adicione um novo objeto abaixo em PORTFOLIO_CASES com id sequencial (6, 7...),
  *    aspect: '16:9' (horizontal) ou '9:16' (vertical) e videoUrl: getReelVideoUrl(6).
+ *    Se o vídeo não possuir trilha de áudio, defina hasAudio: false.
  *    (A espiral 3D, a altura de rolagem e os botões do HUD se ajustam sozinhos!)
  * ============================================================================
  */
@@ -270,6 +272,7 @@ export const PORTFOLIO_CASES: CaseItem[] = [
     category: 'Editorial & Feed',
     aspect: '3:4',
     videoUrl: getReelVideoUrl(7),
+    hasAudio: false,
     duration: '00:10',
     cameraUsed: 'Sony A6400 • Enquadramento 3:4',
     colorProfile: 'EA REC Film Tone',

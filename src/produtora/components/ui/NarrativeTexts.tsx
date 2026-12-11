@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowDown, ChevronDown } from 'lucide-react';
 import { HARDWARE_RIGS } from '../../data/portfolioData';
 import { navigateToSection } from '../../hooks/useExperienceStore';
-import { usePreloaderStore } from '../../utils/assetPreloader';
+import { usePreloaderSelector } from '../../utils/assetPreloader';
 
 /**
  * Acts 1 & 2 in natural downward scroll flow:
@@ -11,7 +11,7 @@ import { usePreloaderStore } from '../../utils/assetPreloader';
  *   alternating sides on desktop so each preloaded 3D model has unobstructed screen space.
  */
 export function NarrativeTexts() {
-  const { isReady } = usePreloaderStore();
+  const isReady = usePreloaderSelector((s) => s.isReady);
   const wasReadyOnMountRef = useRef(isReady);
   const [heroRevealed, setHeroRevealed] = useState(false);
 

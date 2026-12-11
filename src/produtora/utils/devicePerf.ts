@@ -31,7 +31,7 @@ export const PERF_TIER: PerfTier = detectPerfTier();
 export const PERF_MAX_DPR: Record<PerfTier, number> = {
   low: 1,
   mid: 1,
-  high: 1.5,
+  high: 1.35,
 };
 
 /** Particle budget per tier (1 single GPU draw call with small point sizes). */
@@ -40,3 +40,10 @@ export const PERF_PARTICLES: Record<PerfTier, number> = {
   mid: 900,
   high: 3200,
 };
+
+/** Detects weak integrated / mobile GPUs from WebGL RENDERER string. */
+export function isWeakIntegratedGpu(renderer: string): boolean {
+  return /intel.*(uhd|hd graphics|iris|gma)|mali-4|mali-t|adreno \(tm\) [345]/i.test(
+    renderer
+  );
+}

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { memo, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
   Bloom,
@@ -9,15 +9,16 @@ import {
 } from '@react-three/postprocessing';
 import { BlendFunction } from 'postprocessing';
 import * as THREE from 'three';
-import { experienceState, useExperienceStore } from '../../hooks/useExperienceStore';
+import { experienceState, useExperienceSelector } from '../../hooks/useExperienceStore';
 
 /**
  * Post-processing pipeline with selective Bloom for emissive #FF0829 REC accents,
  * dynamic ChromaticAberration driven by scroll velocity, film Noise, and Vignette.
  * Auto-throttles off on viewports < 768px or prefers-reduced-motion to lock 60 FPS.
  */
-export function PostProcessing() {
-  const { isMobile, reducedMotion } = useExperienceStore();
+export const PostProcessing = memo(function PostProcessing() {
+  const isMobile = useExperienceSelector((s) => s.isMobile);
+  const reducedMotion = useExperienceSelector((s) => s.reducedMotion);
   const offsetVec = useMemo(() => new THREE.Vector2(0.0005, 0.0005), []);
   const chromaticRef = useRef<{ offset: THREE.Vector2 } | null>(null);
 
@@ -50,4 +51,4 @@ export function PostProcessing() {
       <Vignette eskil={false} offset={0.22} darkness={0.72} />
     </EffectComposer>
   );
-}
+});

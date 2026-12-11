@@ -13,6 +13,8 @@ import { TeamShowcaseSection } from './components/ui/TeamShowcaseSection';
 import { useRevealOnScroll } from './hooks/useRevealOnScroll';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 import { setBudgetNavigationHandler } from './data/portfolioData';
+import { setIsLightboxOpen } from './hooks/useExperienceStore';
+import { releaseScrollSequencePools } from './utils/assetPreloader';
 import { PERF_TIER } from './utils/devicePerf';
 import './produtora.css';
 
@@ -98,6 +100,8 @@ export function ProdutoraApp({ onRequestQuote }: ProdutoraAppProps) {
       html.style.overflow = '';
       document.body.style.overflow = '';
       document.body.style.cursor = '';
+      setIsLightboxOpen(false);
+      releaseScrollSequencePools();
     };
   }, []);
 
