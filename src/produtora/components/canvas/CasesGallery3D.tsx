@@ -320,9 +320,9 @@ const SpiralVideoCard = memo(function SpiralVideoCard({
     const scaleTarget = 0.86 + focus * 0.14 + hoverValueRef.current * 0.04;
     mesh.scale.setScalar(THREE.MathUtils.lerp(mesh.scale.x, scaleTarget, lambda));
 
-    const activateDist = isMobile ? 7.5 : 10.5;
-    const activateRel = isMobile ? 1.1 : 1.55;
-    // Lazy-activate video streaming only when user approaches the gallery & card
+    const activateDist = isMobile ? 9 : 14;
+    const activateRel = isMobile ? 1.35 : 2.0;
+    // Lazy-activate video streaming when user approaches the gallery & card
     if (
       !videoActivatedRef.current &&
       isPreloaderReady &&
@@ -333,20 +333,20 @@ const SpiralVideoCard = memo(function SpiralVideoCard({
       setVideoActivated(true);
     } else if (
       videoActivatedRef.current &&
-      (distFromGalleryY > 15 || Math.abs(rel) > 2.8)
+      (distFromGalleryY > 18 || Math.abs(rel) > 3.2)
     ) {
       videoActivatedRef.current = false;
       setVideoActivated(false);
     }
 
-    // Playback & audio sync for spiral cards: decode/play only the single centered card
+    // Playback & audio sync for spiral cards: keep visible cards playing smoothly
     const v = videoRef.current;
     if (v) {
       const shouldPlay =
         mesh.visible &&
         !hasModalOpen &&
-        Math.abs(rel) < 0.48 &&
-        sectionVisibility > 0.25;
+        Math.abs(rel) < 1.25 &&
+        sectionVisibility > 0.2;
       const isCenterFocused = Math.abs(rel) < 0.42 && sectionVisibility > 0.6;
       const nextMuted =
         item.hasAudio === false || isAudioMuted || !isCenterFocused || hasModalOpen;

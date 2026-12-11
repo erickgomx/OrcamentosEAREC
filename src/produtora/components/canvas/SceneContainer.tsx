@@ -140,7 +140,10 @@ function VerticalCameraChoreography() {
     );
 
     const wp = experienceState.cameraWaypoint;
-    const parallaxAmp = reducedMotion ? 0 : isMobile ? 0.16 : 0.42;
+    const startLock = 1 - THREE.MathUtils.smoothstep(experienceState.scrollProgress, 0.002, 0.03);
+    const endLock = THREE.MathUtils.smoothstep(experienceState.postPhotosLogoProgress, 0.45, 0.92);
+    const parallaxFactor = 1 - Math.max(startLock, endLock);
+    const parallaxAmp = (reducedMotion ? 0 : isMobile ? 0.16 : 0.42) * parallaxFactor;
 
     targetPos.current.set(
       wp.x + experienceState.smoothedMouse.x * parallaxAmp,
@@ -148,8 +151,8 @@ function VerticalCameraChoreography() {
       wp.z
     );
     lookAtGoal.current.set(
-      wp.lookX + experienceState.smoothedMouse.x * 0.18,
-      wp.lookY + experienceState.smoothedMouse.y * 0.12,
+      wp.lookX + experienceState.smoothedMouse.x * 0.18 * parallaxFactor,
+      wp.lookY + experienceState.smoothedMouse.y * 0.12 * parallaxFactor,
       wp.lookZ
     );
 
@@ -241,9 +244,15 @@ function SoftwareGlInvalidator({
     const onInput = () => invalidate();
     window.addEventListener('scroll', onInput, { passive: true });
     window.addEventListener('pointermove', onInput, { passive: true });
+    window.addEventListener('pointerdown', onInput, { passive: true });
+    window.addEventListener('touchstart', onInput, { passive: true });
+    window.addEventListener('touchmove', onInput, { passive: true });
     return () => {
       window.removeEventListener('scroll', onInput);
       window.removeEventListener('pointermove', onInput);
+      window.removeEventListener('pointerdown', onInput);
+      window.removeEventListener('touchstart', onInput);
+      window.removeEventListener('touchmove', onInput);
     };
   }, [active, isReady, invalidate]);
 

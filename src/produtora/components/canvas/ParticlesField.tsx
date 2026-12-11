@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { experienceState, useExperienceSelector } from '../../hooks/useExperienceStore';
 import { createSeededRandom } from '../../utils/proceduralFallbacks';
@@ -28,6 +28,14 @@ precision highp float;
 uniform sampler2D uMap;
 uniform float uTime;
 uniform float uDissolve;
+uniform vec2 uLogoCenter;
+uniform vec2 uLogoSize;
+uniform vec2 uHoverWorld;
+uniform float uHoverRadius;
+uniform float uHoverStrength;
+uniform vec2 uBurstOrigin;
+uniform float uBurstRadius;
+uniform float uClickBurst;
 
 varying vec2 vUv;
 
@@ -45,7 +53,13 @@ void main() {
   float edgeBias = 1.0 - clamp(abs(vUv.x - 0.5) * 2.0, 0.0, 1.0);
   float threshold = clamp(grain * 0.72 + edgeBias * 0.28, 0.0, 1.0);
 
-  float d = clamp(uDissolve, 0.0, 1.0);
+  vec2 fragWorld = uLogoCenter + vec2((vUv.x - 0.5) * uLogoSize.x, (vUv.y - 0.5) * uLogoSize.y);
+  float distMouse = length(fragWorld - uHoverWorld);
+  float brushField = smoothstep(uHoverRadius, uHoverRadius * 0.12, distMouse) * uHoverStrength;
+  float distBurst = length(fragWorld - uBurstOrigin);
+  float burstWave = smoothstep(uBurstRadius, uBurstRadius * 0.05, distBurst) * uClickBurst;
+
+  float d = clamp(max(uDissolve, max(brushField * 1.15, burstWave * 1.25)), 0.0, 1.0);
   float band = d * 1.16;
   float mask = smoothstep(band - 0.14, band, threshold);
   if (mask <= 0.002) discard;
@@ -86,6 +100,12 @@ uniform float uLogoY;
 uniform float uLogoZ;
 uniform float uLogoPointScale;
 uniform float uHalfBufferH;
+uniform vec2 uHoverWorld;
+uniform float uHoverRadius;
+uniform float uHoverStrength;
+uniform vec2 uBurstOrigin;
+uniform float uBurstRadius;
+uniform float uClickBurst;
 
 varying float vAlpha;
 varying float vMix;
@@ -110,19 +130,25 @@ void main() {
   float spread = expand * (1.0 - gather);
   vLogoFocus = 1.0 - spread;
 
-  // Granular particle birth synchronized with the solid logo's outer-to-inner erosion
-  float edgeOrder = 1.0 - clamp(abs(position.x) * 2.0, 0.0, 1.0);
-  float birthThreshold = clamp(aSeed * 0.72 + edgeOrder * 0.28, 0.0, 1.0);
-  float dNorm = clamp(uDissolve, 0.0, 1.0);
-  float particleBirth = smoothstep(0.0, 0.04, dNorm) *
-    smoothstep(birthThreshold - 0.06, birthThreshold + 0.08, dNorm * 1.16);
-
   // Logo target, always framed relative to the camera (same form at start & end)
   vec3 logoPos = vec3(
     position.x * uLogoWidth,
     uCamY + uLogoY + position.y * uLogoWidth,
     uLogoZ + position.z
   );
+
+  // Interactive cursor / touch brush field & click/tap burst on the solid logo
+  float distHover = length(logoPos.xy - uHoverWorld);
+  float hoverField = smoothstep(uHoverRadius, uHoverRadius * 0.12, distHover) * uHoverStrength * vLogoFocus;
+  float distBurst = length(logoPos.xy - uBurstOrigin);
+  float burstWave = smoothstep(uBurstRadius, uBurstRadius * 0.05, distBurst) * uClickBurst * vLogoFocus;
+
+  // Granular particle birth synchronized with the solid logo's erosion
+  float edgeOrder = 1.0 - clamp(abs(position.x) * 2.0, 0.0, 1.0);
+  float birthThreshold = clamp(aSeed * 0.72 + edgeOrder * 0.28, 0.0, 1.0);
+  float dNorm = clamp(max(uDissolve, max(hoverField * 1.15, burstWave * 1.25)), 0.0, 1.0);
+  float particleBirth = smoothstep(0.0, 0.04, dNorm) *
+    smoothstep(birthThreshold - 0.06, birthThreshold + 0.08, dNorm * 1.16);
 
   // Expanded cinematic cloud riding along with the camera (subtle depth parallax)
   float parallax = 0.965 + aSeed * 0.07;
@@ -141,25 +167,48 @@ void main() {
   pos.y -= arc * (0.24 + aSeed * 0.4);
   pos.z -= arc * (0.3 + aSeed * 0.55);
 
-  // Smooth, unhurried floating drift (gentle breathing on logo, slow organic glide when expanded)
-  float driftAmp = mix(0.016, 0.42, spread);
+  // Smooth floating drift only when expanded or actively dissolved (steady when resting)
+  float driftAmp = mix(0.016, 0.42, spread) * smoothstep(0.0, 0.06, max(spread, max(hoverField, burstWave)));
   float t = uTime * (0.14 + aSeed * 0.16) + aSeed * 6.283185;
   pos.x += (cos(t) * 0.7 + sin(t * 0.53 + aSeed * 4.2) * 0.3) * driftAmp;
   pos.y += (sin(t * 0.82 + aSeed * 3.1) * 0.75 + cos(t * 0.41) * 0.25) * driftAmp;
   pos.z += sin(t * 0.55 + aSeed * 5.2) * driftAmp * 0.45;
 
+  // Organic scatter & swirl directly under pointer / touch over the logo
+  vec2 hoverDir = (logoPos.xy - uHoverWorld) / (distHover + 0.001);
+  float swirlAngle = (aSeed - 0.5) * 2.2;
+  vec2 swirlVec = vec2(
+    hoverDir.x * cos(swirlAngle) - hoverDir.y * sin(swirlAngle),
+    hoverDir.x * sin(swirlAngle) + hoverDir.y * cos(swirlAngle)
+  );
+  float hoverScatter = hoverField * (0.55 + aSeed * 0.78);
+  pos.xy += mix(hoverDir, swirlVec, 0.45) * hoverScatter;
+  pos.z += hoverField * (aSeed - 0.35) * 0.55;
+
+  // Radial shockwave burst when clicking or tapping the solid logo
+  vec2 burstDir = (logoPos.xy - uBurstOrigin) / (distBurst + 0.001);
+  float bAngle = (aSeed - 0.5) * 2.8;
+  vec2 bSwirl = vec2(
+    burstDir.x * cos(bAngle) - burstDir.y * sin(bAngle),
+    burstDir.x * sin(bAngle) + burstDir.y * cos(bAngle)
+  );
+  float burstScatter = burstWave * (0.65 + aSeed * 1.25);
+  pos.xy += mix(burstDir, bSwirl, 0.42) * burstScatter;
+  pos.z += burstWave * (aSeed - 0.35) * 1.15;
+
   // Hard Z-plane clamp when expanded so particles never drift in front of 3D rigs (z ~ 0) or filmstrip (z ~ -2.25)
   pos.z = min(pos.z, mix(uLogoZ + 0.1, -2.6, smoothstep(0.2, 0.75, spread)));
 
-  // Gentle cursor & touch dispersion (like dust in a projector beam)
+  // Gentle cursor & touch dispersion in the expanded cloud
   vec2 mouseWorld = vec2(uMouse.x * uHalfWorldSize.x, uCamY + uMouse.y * uHalfWorldSize.y);
   vec2 delta = pos.xy - mouseWorld;
   float dist = length(delta) + 0.001;
   float repelRadius = mix(0.48, 1.35, spread);
   float repelFactor = smoothstep(repelRadius, 0.0, dist);
-  float repel = repelFactor * repelFactor * mix(0.28, 0.26, spread) * uPointerActive;
+  float cloudMask = smoothstep(0.05, 0.35, spread);
+  float repel = repelFactor * repelFactor * mix(0.28, 0.26, spread) * uPointerActive * cloudMask;
   pos.xy += (delta / dist) * repel;
-  pos.z += repelFactor * 0.12 * vLogoFocus * uPointerActive;
+  pos.z += repelFactor * 0.12 * vLogoFocus * uPointerActive * cloudMask;
 
   // Slow light sweep travelling across the logo (cinematic "shine")
   float sweep = fract(uTime * 0.085) * 1.8 - 0.9;
@@ -377,6 +426,7 @@ function createEaRecLogoTexture(canvasW = 2048): THREE.CanvasTexture | null {
 export const ParticlesField = memo(function ParticlesField() {
   const isMobile = useExperienceSelector((s) => s.isMobile);
   const reducedMotion = useExperienceSelector((s) => s.reducedMotion);
+  const invalidate = useThree((s) => s.invalidate);
   const count = isMobile
     ? Math.min(PERF_PARTICLES[PERF_TIER], 900)
     : PERF_PARTICLES[PERF_TIER];
@@ -386,6 +436,21 @@ export const ParticlesField = memo(function ParticlesField() {
   const materialRef = useRef<THREE.ShaderMaterial | null>(null);
   const smoothedProgressRef = useRef(0);
   const smoothedGatherRef = useRef(0);
+  const hoverStrengthRef = useRef(0);
+  const hoverWorldRef = useRef(new THREE.Vector2(999, 999));
+  const burstTimerRef = useRef(-1);
+  const burstValueRef = useRef(0);
+  const burstOriginRef = useRef(new THREE.Vector2(0, 0));
+  const logoFrameRef = useRef({
+    camX: 0,
+    camY: 0,
+    visibleW: 9,
+    visibleH: 5.5,
+    logoCenterY: 1.5,
+    logoWidth: 3,
+    logoH: 0.55,
+    dissolve: 0,
+  });
 
   const [logoTexture, setLogoTexture] = useState<THREE.CanvasTexture | null>(null);
   const [geometry, setGeometry] = useState<THREE.BufferGeometry | null>(null);
@@ -395,6 +460,14 @@ export const ParticlesField = memo(function ParticlesField() {
       uMap: { value: null as THREE.Texture | null },
       uTime: { value: 0 },
       uDissolve: { value: 0 },
+      uLogoCenter: { value: new THREE.Vector2(0, 0) },
+      uLogoSize: { value: new THREE.Vector2(3, 0.55) },
+      uHoverWorld: { value: new THREE.Vector2(999, 999) },
+      uHoverRadius: { value: 1.0 },
+      uHoverStrength: { value: 0 },
+      uBurstOrigin: { value: new THREE.Vector2(0, 0) },
+      uBurstRadius: { value: 4.0 },
+      uClickBurst: { value: 0 },
     }),
     []
   );
@@ -469,9 +542,42 @@ export const ParticlesField = memo(function ParticlesField() {
       uLogoZ: { value: LOGO_Z },
       uLogoPointScale: { value: 0.0082 },
       uHalfBufferH: { value: 500 },
+      uHoverWorld: { value: new THREE.Vector2(999, 999) },
+      uHoverRadius: { value: 1.0 },
+      uHoverStrength: { value: 0 },
+      uBurstOrigin: { value: new THREE.Vector2(0, 0) },
+      uBurstRadius: { value: 4.0 },
+      uClickBurst: { value: 0 },
     }),
     []
   );
+
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      if (reducedMotion || typeof window === 'undefined') return;
+      const frame = logoFrameRef.current;
+      if (frame.dissolve >= 0.85) return;
+
+      const nx = (event.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      const ny = -((event.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
+      const wx = frame.camX + nx * (frame.visibleW * 0.5);
+      const wy = frame.camY + ny * (frame.visibleH * 0.5);
+
+      if (
+        Math.abs(wx) <= frame.logoWidth * 0.62 &&
+        Math.abs(wy - frame.logoCenterY) <= Math.max(frame.logoH * 0.95, 0.45)
+      ) {
+        burstOriginRef.current.set(wx, wy);
+        burstTimerRef.current = 0;
+        invalidate();
+      }
+    };
+
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [reducedMotion, invalidate]);
 
   useFrame((state, delta) => {
     const cam = state.camera as THREE.PerspectiveCamera;
@@ -504,39 +610,148 @@ export const ParticlesField = memo(function ParticlesField() {
     const logoH = logoWidth / LOGO_ASPECT;
     // Center the mark in the upper band, keeping clear of the fixed header
     const logoY = Math.min(visibleH * 0.5 * 0.54, visibleH * 0.5 * 0.78 - logoH * 0.5);
+    const logoCenterY = cam.position.y + logoY;
     const elapsedTime = reducedMotion
       ? state.clock.elapsedTime * 0.25
       : state.clock.elapsedTime;
 
+    logoFrameRef.current = {
+      camX: cam.position.x,
+      camY: cam.position.y,
+      visibleW,
+      visibleH,
+      logoCenterY,
+      logoWidth,
+      logoH,
+      dissolve,
+    };
+
+    // Click / tap shockwave burst lifecycle: fast shatter -> brief hold -> smooth reform
+    if (burstTimerRef.current >= 0) {
+      burstTimerRef.current += dt;
+      const bt = burstTimerRef.current;
+      if (bt < 0.28) {
+        const u = bt / 0.28;
+        burstValueRef.current = 1 - Math.pow(1 - u, 3);
+      } else if (bt < 0.62) {
+        burstValueRef.current = 1;
+      } else if (bt < 1.65) {
+        const u = (bt - 0.62) / (1.65 - 0.62);
+        const eased = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        burstValueRef.current = 1 - eased;
+      } else {
+        burstTimerRef.current = -1;
+        burstValueRef.current = 0;
+      }
+    }
+
+    // Interactive cursor / touch dissolve-into-particles over the solid logo (zero-lag raw pointer)
+    const hoverRadius = Math.max(0.85, logoWidth * 0.45);
+    const burstRadius = logoWidth * 1.35;
+    const mouseWorldX = cam.position.x + experienceState.mousePosition.x * (visibleW * 0.5);
+    const mouseWorldY = cam.position.y + experienceState.mousePosition.y * (visibleH * 0.5);
+    const halfW = logoWidth * 0.5;
+    const halfH = logoH * 0.5;
+    const dxBox = Math.max(0, Math.abs(mouseWorldX) - halfW);
+    const dyBox = Math.max(0, Math.abs(mouseWorldY - logoCenterY) - halfH);
+    const distToLogo = Math.hypot(dxBox, dyBox);
+    const canInteract =
+      !reducedMotion &&
+      dissolve < 0.85 &&
+      experienceState.pointerActive > 0.05 &&
+      distToLogo < hoverRadius * 0.7;
+
+    if (canInteract) {
+      if (hoverStrengthRef.current < 0.02) {
+        hoverWorldRef.current.set(mouseWorldX, mouseWorldY);
+      } else {
+        const trackLambda = 1 - Math.exp(-18 * dt);
+        hoverWorldRef.current.x = THREE.MathUtils.lerp(
+          hoverWorldRef.current.x,
+          mouseWorldX,
+          trackLambda
+        );
+        hoverWorldRef.current.y = THREE.MathUtils.lerp(
+          hoverWorldRef.current.y,
+          mouseWorldY,
+          trackLambda
+        );
+      }
+      const attackLambda = 1 - Math.exp(-16 * dt);
+      hoverStrengthRef.current = THREE.MathUtils.lerp(
+        hoverStrengthRef.current,
+        1,
+        attackLambda
+      );
+    } else {
+      const releaseLambda = 1 - Math.exp(-3.6 * dt);
+      hoverStrengthRef.current = THREE.MathUtils.lerp(
+        hoverStrengthRef.current,
+        0,
+        releaseLambda
+      );
+      if (hoverStrengthRef.current < 0.002) {
+        hoverStrengthRef.current = 0;
+      }
+    }
+
     if (logoMeshRef.current && logoMaterialRef.current) {
-      logoMeshRef.current.position.set(0, cam.position.y + logoY, LOGO_Z);
+      logoMeshRef.current.position.set(0, logoCenterY, LOGO_Z);
       logoMeshRef.current.scale.set(logoWidth, logoWidth, 1);
       logoMeshRef.current.visible = Boolean(logoTexture) && dissolve < 0.995;
-      logoMaterialRef.current.uniforms.uTime.value = elapsedTime;
-      logoMaterialRef.current.uniforms.uDissolve.value = dissolve;
+      const lu = logoMaterialRef.current.uniforms;
+      lu.uTime.value = elapsedTime;
+      lu.uDissolve.value = dissolve;
+      lu.uLogoCenter.value.set(0, logoCenterY);
+      lu.uLogoSize.value.set(logoWidth, logoH);
+      lu.uHoverWorld.value.copy(hoverWorldRef.current);
+      lu.uHoverRadius.value = hoverRadius;
+      lu.uHoverStrength.value = hoverStrengthRef.current;
+      lu.uBurstOrigin.value.copy(burstOriginRef.current);
+      lu.uBurstRadius.value = burstRadius;
+      lu.uClickBurst.value = burstValueRef.current;
     }
 
     if (pointsRef.current) {
-      pointsRef.current.visible = dissolve > 0.001 || (p > 0.0005 && g < 0.98);
+      pointsRef.current.visible =
+        dissolve > 0.001 ||
+        hoverStrengthRef.current > 0.003 ||
+        burstValueRef.current > 0.003 ||
+        (p > 0.0005 && g < 0.98);
     }
 
     const mat = materialRef.current;
-    if (!mat) return;
-    const u = mat.uniforms;
-    const logoPointScale = isMobile ? 0.0085 : 0.0068;
+    if (mat) {
+      const u = mat.uniforms;
+      const logoPointScale = isMobile ? 0.0085 : 0.0068;
 
-    u.uTime.value = elapsedTime;
-    u.uProgress.value = p;
-    u.uGatherProgress.value = g;
-    u.uDissolve.value = dissolve;
-    u.uCamY.value = cam.position.y;
-    u.uLogoWidth.value = logoWidth;
-    u.uLogoY.value = logoY;
-    u.uLogoPointScale.value = logoPointScale;
-    u.uHalfBufferH.value = state.size.height * state.viewport.dpr * 0.5;
-    u.uMouse.value.set(experienceState.smoothedMouse.x, experienceState.smoothedMouse.y);
-    u.uHalfWorldSize.value.set(visibleW * 0.5, visibleH * 0.5);
-    u.uPointerActive.value = experienceState.smoothedPointerActive;
+      u.uTime.value = elapsedTime;
+      u.uProgress.value = p;
+      u.uGatherProgress.value = g;
+      u.uDissolve.value = dissolve;
+      u.uCamY.value = cam.position.y;
+      u.uLogoWidth.value = logoWidth;
+      u.uLogoY.value = logoY;
+      u.uLogoPointScale.value = logoPointScale;
+      u.uHalfBufferH.value = state.size.height * state.viewport.dpr * 0.5;
+      u.uMouse.value.set(experienceState.smoothedMouse.x, experienceState.smoothedMouse.y);
+      u.uHalfWorldSize.value.set(visibleW * 0.5, visibleH * 0.5);
+      u.uPointerActive.value = experienceState.smoothedPointerActive;
+      u.uHoverWorld.value.copy(hoverWorldRef.current);
+      u.uHoverRadius.value = hoverRadius;
+      u.uHoverStrength.value = hoverStrengthRef.current;
+      u.uBurstOrigin.value.copy(burstOriginRef.current);
+      u.uBurstRadius.value = burstRadius;
+      u.uClickBurst.value = burstValueRef.current;
+    }
+
+    if (
+      hoverStrengthRef.current > 0.002 ||
+      burstValueRef.current > 0.002 ||
+      burstTimerRef.current >= 0
+    ) {
+      state.invalidate();
+    }
   });
 
   return (
