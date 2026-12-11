@@ -408,6 +408,7 @@ const SpiralVideoCard = memo(function SpiralVideoCard({
     <mesh
       ref={meshRef}
       material={resources.material}
+      renderOrder={5}
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
       onClick={handleClick}

@@ -181,9 +181,9 @@ void main() {
     hoverDir.x * cos(swirlAngle) - hoverDir.y * sin(swirlAngle),
     hoverDir.x * sin(swirlAngle) + hoverDir.y * cos(swirlAngle)
   );
-  float hoverScatter = hoverField * (0.55 + aSeed * 0.78);
+  float hoverScatter = hoverField * (0.18 + aSeed * 0.30);
   pos.xy += mix(hoverDir, swirlVec, 0.45) * hoverScatter;
-  pos.z += hoverField * (aSeed - 0.35) * 0.55;
+  pos.z += hoverField * (aSeed - 0.35) * 0.24;
 
   // Radial shockwave burst when clicking or tapping the solid logo
   vec2 burstDir = (logoPos.xy - uBurstOrigin) / (distBurst + 0.001);
@@ -192,9 +192,9 @@ void main() {
     burstDir.x * cos(bAngle) - burstDir.y * sin(bAngle),
     burstDir.x * sin(bAngle) + burstDir.y * cos(bAngle)
   );
-  float burstScatter = burstWave * (0.65 + aSeed * 1.25);
+  float burstScatter = burstWave * (0.22 + aSeed * 0.38);
   pos.xy += mix(burstDir, bSwirl, 0.42) * burstScatter;
-  pos.z += burstWave * (aSeed - 0.35) * 1.15;
+  pos.z += burstWave * (aSeed - 0.35) * 0.42;
 
   // Hard Z-plane clamp when expanded so particles never drift in front of 3D rigs (z ~ 0) or filmstrip (z ~ -2.25)
   pos.z = min(pos.z, mix(uLogoZ + 0.1, -2.6, smoothstep(0.2, 0.75, spread)));
@@ -646,8 +646,8 @@ export const ParticlesField = memo(function ParticlesField() {
     }
 
     // Interactive cursor / touch dissolve-into-particles over the solid logo (zero-lag raw pointer)
-    const hoverRadius = Math.max(0.85, logoWidth * 0.45);
-    const burstRadius = logoWidth * 1.35;
+    const hoverRadius = Math.max(0.52, logoWidth * 0.28);
+    const burstRadius = logoWidth * 0.78;
     const mouseWorldX = cam.position.x + experienceState.mousePosition.x * (visibleW * 0.5);
     const mouseWorldY = cam.position.y + experienceState.mousePosition.y * (visibleH * 0.5);
     const halfW = logoWidth * 0.5;
