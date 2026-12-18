@@ -359,7 +359,7 @@ export const PORTFOLIO_PHOTOS: PhotoItem[] = RAW_PHOTOS.map(
 );
 
 export interface TeamChapter {
-  id: 'ary' | 'erick' | 'ericles' | 'laiz' | 'company';
+  id: 'ary' | 'erick' | 'ericles' | 'laiz' | 'guilherme' | 'daniel' | 'company';
   indexLabel: string;
   eyebrow: string;
   name: string;
@@ -426,9 +426,35 @@ export const TEAM_CHAPTERS: TeamChapter[] = [
     imageSide: 'right',
   },
   {
-    id: 'company',
+    id: 'guilherme',
     indexLabel: '05',
-    eyebrow: '05 // A PRODUTORA',
+    eyebrow: '05 // CAPTAÇÃO DE VÍDEO & FOTOGRAFIA',
+    name: 'Guilherme',
+    role: 'Filmmaker • Fotógrafo',
+    description:
+      'Com olhar atento e domínio de câmera, Guilherme registra cada produção em vídeo e foto com enquadramentos cinematográficos e luz trabalhada. Da captação de eventos e campanhas a bastidores e retratos, entrega imagens com narrativa, naturalidade e a assinatura visual da EA REC.',
+    highlights: ['Captação de Vídeo', 'Fotografia', 'Enquadramento & Luz'],
+    imageUrl: getTeamPhotoUrl('guilherme.webp'),
+    imageAlt: 'Guilherme — Filmmaker e fotógrafo da EA REC',
+    imageSide: 'right',
+  },
+  {
+    id: 'daniel',
+    indexLabel: '06',
+    eyebrow: '06 // EDIÇÃO & FINALIZAÇÃO',
+    name: 'Daniel',
+    role: 'Editor de Vídeo',
+    description:
+      'É na ilha de edição que Daniel transforma o material bruto em filme. Com senso de ritmo, domínio de corte, som e narrativa, monta reels, filmes institucionais e vídeos de campanha que prendem a atenção do primeiro ao último segundo e mantêm o padrão cinematográfico da produtora.',
+    highlights: ['Montagem & Ritmo', 'Reels & Filmes', 'Sound Design'],
+    imageUrl: getTeamPhotoUrl('daniel.webp'),
+    imageAlt: 'Daniel — Editor de vídeo da EA REC',
+    imageSide: 'left',
+  },
+  {
+    id: 'company',
+    indexLabel: '07',
+    eyebrow: '07 // A PRODUTORA',
     name: 'EA REC Mídia',
     role: 'Equipe Integrada • Da captação à performance',
     description:

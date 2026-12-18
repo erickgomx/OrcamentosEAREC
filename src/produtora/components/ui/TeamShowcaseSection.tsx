@@ -15,16 +15,20 @@ interface ChapterWindow {
 }
 
 const CHAPTER_WINDOWS: ChapterWindow[] = [
-  // 01 Ary: already visible as section pins, holds cleanly, exits around 0.20
-  { enterStart: -0.05, holdStart: 0.03, holdEnd: 0.14, exitEnd: 0.21 },
-  // 02 Erick: enters as Ary exits, holds in center, exits around 0.41
-  { enterStart: 0.18, holdStart: 0.24, holdEnd: 0.35, exitEnd: 0.42 },
-  // 03 Éricles: enters as Erick exits, holds in center, exits around 0.62
-  { enterStart: 0.39, holdStart: 0.45, holdEnd: 0.56, exitEnd: 0.63 },
-  // 04 Laiz: enters as Éricles exits, holds in center, exits around 0.83
-  { enterStart: 0.60, holdStart: 0.66, holdEnd: 0.77, exitEnd: 0.84 },
-  // 05 EA REC: enters as Laiz exits, stays visible to end of section
-  { enterStart: 0.81, holdStart: 0.87, holdEnd: 1.05, exitEnd: 1.15 },
+  // 01 Ary
+  { enterStart: -0.05, holdStart: 0.02, holdEnd: 0.09, exitEnd: 0.145 },
+  // 02 Erick
+  { enterStart: 0.13, holdStart: 0.17, holdEnd: 0.25, exitEnd: 0.30 },
+  // 03 Éricles
+  { enterStart: 0.275, holdStart: 0.315, holdEnd: 0.395, exitEnd: 0.445 },
+  // 04 Laiz
+  { enterStart: 0.42, holdStart: 0.46, holdEnd: 0.54, exitEnd: 0.59 },
+  // 05 Guilherme
+  { enterStart: 0.565, holdStart: 0.605, holdEnd: 0.685, exitEnd: 0.735 },
+  // 06 Daniel
+  { enterStart: 0.71, holdStart: 0.75, holdEnd: 0.83, exitEnd: 0.88 },
+  // 07 EA REC: enters as Daniel exits, stays visible to end of section
+  { enterStart: 0.855, holdStart: 0.92, holdEnd: 1.05, exitEnd: 1.15 },
 ];
 
 function clamp01(v: number): number {
@@ -313,7 +317,7 @@ export function TeamShowcaseSection() {
       id="act-team"
       ref={sectionRef}
       aria-label="Fundadores, equipe e a produtora EA REC"
-      className="relative z-10 pointer-events-none min-h-[480vh] md:min-h-[540vh]"
+      className="relative z-10 pointer-events-none min-h-[640vh] md:min-h-[740vh]"
     >
       <div className="sticky top-0 h-[100svh] flex flex-col justify-between pt-14 pb-3 sm:pt-14 sm:pb-5 px-4 sm:px-8 lg:px-16 overflow-hidden pointer-events-none">
         {/* Top Section Header (always visible inside sticky frame; no data-reveal rootMargin clipping) */}
