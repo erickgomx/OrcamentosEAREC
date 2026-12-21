@@ -157,7 +157,7 @@ export function PostProductionScrubber() {
         timelineCtx,
         timelinePoolRef.current,
         0,
-        'PREMIERE TIMELINE // BUFFERING',
+        'PREMIERE TIMELINE · BUFFERING',
         0
       );
       drawPoolToCanvas(
@@ -165,7 +165,7 @@ export function PostProductionScrubber() {
         scope1Ctx,
         scope1PoolRef.current,
         0,
-        'LUMETRI WAVEFORM // IRE',
+        'LUMETRI WAVEFORM · IRE',
         0
       );
       drawPoolToCanvas(
@@ -173,7 +173,7 @@ export function PostProductionScrubber() {
         scope2Ctx,
         scope2PoolRef.current,
         0,
-        'RGB PARADE // COLOR',
+        'RGB PARADE · COLOR',
         0
       );
     }
@@ -293,7 +293,7 @@ export function PostProductionScrubber() {
           timelineCtx,
           timelinePoolRef.current,
           tlIdx,
-          'PREMIERE TIMELINE // BUFFERING',
+          'PREMIERE TIMELINE · BUFFERING',
           localProgress
         );
         lastDrawnTimeline = tlIdx;
@@ -307,7 +307,7 @@ export function PostProductionScrubber() {
           scope1Ctx,
           scope1PoolRef.current,
           s1Idx,
-          'LUMETRI WAVEFORM // IRE',
+          'LUMETRI WAVEFORM · IRE',
           localProgress
         );
         lastDrawnScope1 = s1Idx;
@@ -321,7 +321,7 @@ export function PostProductionScrubber() {
           scope2Ctx,
           scope2PoolRef.current,
           s2Idx,
-          'RGB PARADE // COLOR',
+          'RGB PARADE · COLOR',
           localProgress
         );
         lastDrawnScope2 = s2Idx;
@@ -370,7 +370,7 @@ export function PostProductionScrubber() {
         <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-10">
           <div className="inline-flex items-center gap-2 font-mono text-[11px] tracking-widest text-[#FF3852] uppercase">
             <span className="w-2 h-2 rounded-full bg-[#FF0829] animate-rec-pulse" />
-            <span>ATO 03 // O SEGREDO DO PADRÃO CINEMA</span>
+            <span>ATO 03 — O SEGREDO DO PADRÃO CINEMA</span>
           </div>
           <h2 className="type-title mt-2 text-white">
             Onde a imagem ganha vida, ritmo e assinatura visual

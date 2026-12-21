@@ -176,7 +176,7 @@ export const HARDWARE_RIGS: HardwareItem[] = [
 export const PORTFOLIO_CASES: CaseItem[] = [
   {
     id: 1,
-    code: 'CASE // 01 • WIDESCREEN',
+    code: 'CASE 01 — WIDESCREEN',
     title: 'Filme Institucional & Comercial',
     client: 'Campanha Performance',
     category: 'Audiovisual 16:9',
@@ -184,14 +184,14 @@ export const PORTFOLIO_CASES: CaseItem[] = [
     videoUrl: getReelVideoUrl(1),
     duration: '00:48',
     cameraUsed: 'Sony A6400 + Prime 35mm',
-    colorProfile: 'EA REC LUT // Rec.709 Contrast',
+    colorProfile: 'EA REC LUT · Rec.709 Contrast',
     deliverable: 'Master Widescreen 16:9 • 60fps',
     synopsis:
       'Produção horizontal pensada para apresentar empresas, lançamentos e campanhas com autoridade. Cortes dinâmicos, áudio imersivo e visual de cinema que geram confiança instantânea no seu cliente.',
   },
   {
     id: 2,
-    code: 'REEL // 02',
+    code: 'REEL · 02',
     title: 'Perspectiva Aérea & Arquitetura',
     client: 'Arquitetura & Mobilidade',
     category: 'Captação Aérea Drone',
@@ -206,7 +206,7 @@ export const PORTFOLIO_CASES: CaseItem[] = [
   },
   {
     id: 3,
-    code: 'REEL // 03',
+    code: 'REEL · 03',
     title: 'Estética de Produto & Posicionamento',
     client: 'Posicionamento de Marca',
     category: 'Brand Film',
@@ -221,7 +221,7 @@ export const PORTFOLIO_CASES: CaseItem[] = [
   },
   {
     id: 4,
-    code: 'REEL // 04',
+    code: 'REEL · 04',
     title: 'Cobertura de Eventos & Bastidores',
     client: 'Cobertura Live Action',
     category: 'Aftermovie & Social',
@@ -236,7 +236,7 @@ export const PORTFOLIO_CASES: CaseItem[] = [
   },
   {
     id: 5,
-    code: 'REEL // 05',
+    code: 'REEL · 05',
     title: 'Conteúdo Vertical de Alta Performance',
     client: 'Série High-Retention',
     category: 'Pós-Produção Avançada',
@@ -251,7 +251,7 @@ export const PORTFOLIO_CASES: CaseItem[] = [
   },
   {
     id: 6,
-    code: 'REEL // 06',
+    code: 'REEL · 06',
     title: 'Narrativa Dinâmica & Engajamento',
     client: 'Produção Social First',
     category: 'Reels & Performance',
@@ -266,7 +266,7 @@ export const PORTFOLIO_CASES: CaseItem[] = [
   },
   {
     id: 7,
-    code: 'REEL // 07',
+    code: 'REEL · 07',
     title: 'Formato Editorial & Presença no Feed',
     client: 'Campanha Criativa 3:4',
     category: 'Editorial & Feed',
@@ -376,7 +376,7 @@ export const TEAM_CHAPTERS: TeamChapter[] = [
   {
     id: 'ary',
     indexLabel: '01',
-    eyebrow: '01 // DIREÇÃO DE FOTOGRAFIA',
+    eyebrow: '01 — DIREÇÃO DE FOTOGRAFIA',
     name: 'Ary',
     role: 'Sócia-Fundadora • Fotógrafa',
     description:
@@ -389,7 +389,7 @@ export const TEAM_CHAPTERS: TeamChapter[] = [
   {
     id: 'erick',
     indexLabel: '02',
-    eyebrow: '02 // DIREÇÃO AUDIOVISUAL & PÓS-PRODUÇÃO',
+    eyebrow: '02 — DIREÇÃO AUDIOVISUAL & PÓS-PRODUÇÃO',
     name: 'Erick',
     role: 'Sócio-Fundador • Filmmaker & Editor',
     description:
@@ -402,7 +402,7 @@ export const TEAM_CHAPTERS: TeamChapter[] = [
   {
     id: 'ericles',
     indexLabel: '03',
-    eyebrow: '03 // OPERAÇÃO AÉREA & PERFORMANCE DIGITAL',
+    eyebrow: '03 — OPERAÇÃO AÉREA & PERFORMANCE DIGITAL',
     name: 'Éricles',
     role: 'Piloto de Drone • Gestor de Tráfego Pago',
     description:
@@ -415,7 +415,7 @@ export const TEAM_CHAPTERS: TeamChapter[] = [
   {
     id: 'laiz',
     indexLabel: '04',
-    eyebrow: '04 // PRESENÇA DE CÂMERA & CAMPANHAS',
+    eyebrow: '04 — PRESENÇA DE CÂMERA & CAMPANHAS',
     name: 'Laiz',
     role: 'Modelo Oficial • Casting & Lifestyle',
     description:
@@ -428,7 +428,7 @@ export const TEAM_CHAPTERS: TeamChapter[] = [
   {
     id: 'guilherme',
     indexLabel: '05',
-    eyebrow: '05 // CAPTAÇÃO DE VÍDEO & FOTOGRAFIA',
+    eyebrow: '05 — CAPTAÇÃO DE VÍDEO & FOTOGRAFIA',
     name: 'Guilherme',
     role: 'Filmmaker • Fotógrafo',
     description:
@@ -441,7 +441,7 @@ export const TEAM_CHAPTERS: TeamChapter[] = [
   {
     id: 'daniel',
     indexLabel: '06',
-    eyebrow: '06 // EDIÇÃO & FINALIZAÇÃO',
+    eyebrow: '06 — EDIÇÃO & FINALIZAÇÃO',
     name: 'Daniel',
     role: 'Editor de Vídeo',
     description:
@@ -454,7 +454,7 @@ export const TEAM_CHAPTERS: TeamChapter[] = [
   {
     id: 'company',
     indexLabel: '07',
-    eyebrow: '07 // A PRODUTORA',
+    eyebrow: '07 — A PRODUTORA',
     name: 'EA REC Mídia',
     role: 'Equipe Integrada • Da captação à performance',
     description:

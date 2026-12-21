@@ -272,7 +272,6 @@ export function ProjectModal() {
               }}
               className="rec-glow-surface inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#FF0829] text-white font-mono text-xs font-semibold tracking-widest uppercase transition-transform duration-200 hover:scale-[1.02]"
             >
-              <span className="w-2 h-2 rounded-full bg-white animate-rec-pulse" />
               <span>Solicitar Orçamento Similar</span>
               <ArrowUpRight className="w-4 h-4" />
             </a>

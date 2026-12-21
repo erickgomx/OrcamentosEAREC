@@ -183,7 +183,7 @@ export function createProceduralPosterTexture(
 
     ctx.fillStyle = '#F5F3F1';
     ctx.font = 'bold 18px monospace';
-    ctx.fillText(`REC // ${indexLabel}`, 84, 78);
+    ctx.fillText(`REC · ${indexLabel}`, 84, 78);
 
     // Center crosshair
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
@@ -206,7 +206,7 @@ export function createProceduralPosterTexture(
 
     ctx.fillStyle = '#9D978D';
     ctx.font = '15px monospace';
-    ctx.fillText('EA REC MIDIA // 4K 60FPS', 48, logicalH - 62);
+    ctx.fillText('EA REC MIDIA · 4K 60FPS', 48, logicalH - 62);
     ctx.restore();
   }
 

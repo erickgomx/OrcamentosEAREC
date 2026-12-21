@@ -147,7 +147,7 @@ export function ReelsShowcaseSection() {
           <div>
             <div className="inline-flex items-center gap-2 font-mono text-[11px] sm:text-[11px] tracking-[0.22em] text-[#FF3852] uppercase">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>ATO 04 // PORTFÓLIO EM MOVIMENTO</span>
+              <span>ATO 04 — PORTFÓLIO EM MOVIMENTO</span>
             </div>
             <h2 className="type-title mt-2 text-white">
               Filmes &amp; Produções

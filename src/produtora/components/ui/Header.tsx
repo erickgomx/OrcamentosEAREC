@@ -29,7 +29,6 @@ export function Header() {
             }}
             className="rec-glow-surface inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D6001C] text-white text-xs font-mono font-semibold tracking-wider uppercase transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98]"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-rec-pulse" />
             <span>Solicitar Orçamento</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </a>

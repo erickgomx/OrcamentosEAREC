@@ -608,7 +608,7 @@ export function PhotoShowcaseSection() {
             <div>
               <div className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.22em] text-[#FF0829] uppercase">
                 <Camera className="w-3.5 h-3.5" />
-                <span>ATO 05 // FOTOGRAFIA PROFISSIONAL</span>
+                <span>ATO 05 — FOTOGRAFIA PROFISSIONAL</span>
               </div>
               <h2 className="type-title mt-1.5 text-white">
                 Imagens que comunicam valor antes mesmo da primeira palavra

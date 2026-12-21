@@ -31,6 +31,14 @@ const CHAPTER_WINDOWS: ChapterWindow[] = [
   { enterStart: 0.855, holdStart: 0.92, holdEnd: 1.05, exitEnd: 1.15 },
 ];
 
+const CHAPTER_TARGETS = CHAPTER_WINDOWS.map((w) =>
+  clamp01((w.holdStart + Math.min(w.holdEnd, 1)) / 2)
+);
+
+const CHAPTER_BOUNDARIES = CHAPTER_WINDOWS.slice(0, -1).map(
+  (w, i) => (w.holdEnd + CHAPTER_WINDOWS[i + 1].holdStart) / 2
+);
+
 function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
@@ -67,7 +75,7 @@ export function TeamShowcaseSection() {
     const rect = sec.getBoundingClientRect();
     const docTop = rect.top + window.scrollY;
     const scrollable = Math.max(1, sec.offsetHeight - window.innerHeight);
-    const targetProgress = [0.08, 0.29, 0.50, 0.71, 0.92][idx] ?? 0.08;
+    const targetProgress = CHAPTER_TARGETS[idx] ?? CHAPTER_TARGETS[0] ?? 0.055;
     const targetY = docTop + targetProgress * scrollable;
 
     if (experienceState.scrollToY) {
@@ -216,8 +224,10 @@ export function TeamShowcaseSection() {
         progressBarRef.current.style.transform = `scaleX(${Math.max(0.02, p)})`;
       }
 
-      const nextIdx =
-        p < 0.20 ? 0 : p < 0.41 ? 1 : p < 0.62 ? 2 : p < 0.83 ? 3 : 4;
+      let nextIdx = 0;
+      for (let i = 0; i < CHAPTER_BOUNDARIES.length; i++) {
+        if (p >= CHAPTER_BOUNDARIES[i]) nextIdx = i + 1;
+      }
       if (nextIdx !== activeIndexRef.current) {
         activeIndexRef.current = nextIdx;
         setActiveIndex(nextIdx);
@@ -321,11 +331,11 @@ export function TeamShowcaseSection() {
     >
       <div className="sticky top-0 h-[100svh] flex flex-col justify-between pt-14 pb-3 sm:pt-14 sm:pb-5 px-4 sm:px-8 lg:px-16 overflow-hidden pointer-events-none">
         {/* Top Section Header (always visible inside sticky frame; no data-reveal rootMargin clipping) */}
-        <div className="relative z-20 max-w-6xl mx-auto w-full flex items-end justify-between gap-2 sm:gap-4 shrink-0">
-          <div className="min-w-0">
+        <div className="relative z-20 max-w-6xl mx-auto w-full flex flex-col lg:flex-row lg:items-end lg:justify-between gap-2 sm:gap-3 shrink-0">
+          <div className="min-w-0 shrink-0">
             <div className="inline-flex items-center gap-1.5 sm:gap-2 font-mono text-[10px] sm:text-[11px] tracking-[0.18em] sm:tracking-[0.22em] text-[#FF3852] uppercase">
               <Users className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">ATO 06 // QUEM FAZ ACONTECER</span>
+              <span className="truncate">ATO 06 — QUEM FAZ ACONTECER</span>
             </div>
             <h2 className="type-title mt-0.5 sm:mt-1.5 text-white text-xl sm:text-[clamp(1.6rem,1.1rem+2.2vw,2.75rem)]">
               Fundadores & Equipe
@@ -341,7 +351,7 @@ export function TeamShowcaseSection() {
                   key={ch.id}
                   type="button"
                   onClick={() => jumpToChapter(idx)}
-                  className={`px-2 sm:px-3 py-1.5 rounded-lg tracking-wider uppercase transition-colors duration-200 ${
+                  className={`px-2 sm:px-2.5 py-1.5 rounded-lg tracking-wider uppercase whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
                     isActive
                       ? 'bg-[#D6001C] text-white font-bold shadow-[0_0_20px_rgba(255,8,41,0.35)]'
                       : 'text-[#B3ADA3] hover:text-white'
