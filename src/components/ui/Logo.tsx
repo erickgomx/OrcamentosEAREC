@@ -201,17 +201,33 @@ const Logo: React.FC<LogoProps> = React.memo(({ className, animate = false }) =>
                 />
               </div>
               
-              {/* Revelando seu melhor text: slogan revelado suavemente */}
+              {/* Revelando seu melhor text: slogan escalável proporcionalmente à logo */}
               <motion.div
                   initial={{ opacity: 0, y: 10, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -5, scale: 0.98 }}
                   transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.05 }}
-                  className="absolute -bottom-1 sm:-bottom-2 left-0 right-0 z-30 flex justify-center pointer-events-none w-full"
+                  className="absolute bottom-0 left-0 right-0 z-30 flex justify-center pointer-events-none w-full px-2"
               >
-                  <span className="text-[10px] sm:text-[14px] uppercase tracking-[0.05em] sm:tracking-[0.1em] text-stone-900 dark:text-white/90 font-bold w-full text-center truncate drop-shadow-[0_1px_3px_rgba(255,255,255,0.8)] dark:drop-shadow-[0_0_8px_rgba(255,255,255,0.4)] px-1 transition-colors duration-300">
-                      Revelando seu melhor
-                  </span>
+                  <svg
+                      viewBox="0 0 260 22"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="w-full h-auto overflow-visible text-stone-900 dark:text-white/90 drop-shadow-[0_1px_3px_rgba(255,255,255,0.8)] dark:drop-shadow-[0_0_8px_rgba(255,255,255,0.4)] transition-colors duration-300"
+                      aria-hidden="true"
+                  >
+                      <text
+                          x="130"
+                          y="15"
+                          textAnchor="middle"
+                          fill="currentColor"
+                          className="font-sans font-bold uppercase"
+                          fontSize="13.5"
+                          letterSpacing="1.6"
+                      >
+                          Revelando seu melhor
+                      </text>
+                  </svg>
               </motion.div>
             </>
         )}

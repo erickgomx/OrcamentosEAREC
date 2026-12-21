@@ -184,6 +184,7 @@ export const useQuoteLogic = ({
       setSelectionMode: (mode: 'duration' | 'quantity') => setQuoteState(prev => ({ ...prev, selectionMode: mode })),
       setCommercialMode: (mode: 'on_location' | 'studio') => setQuoteState(prev => ({ ...prev, commercialMode: mode })),
       setProjectType: (mode: 'commercial' | 'personal') => setQuoteState(prev => ({ ...prev, projectType: mode })),
+      setMesversarioPlan: (plan: 'single' | 'annual') => setQuoteState(prev => ({ ...prev, mesversarioPlan: plan })),
       
       handleUpdateLocation: (address: string) => {
           onUpdateClientData({ ...clientData, location: address });
@@ -339,7 +340,7 @@ export const useQuoteLogic = ({
               // --- VALIDAÇÃO DE LOCALIZAÇÃO (FORÇAR INPUT) ---
               // Se o serviço exige deslocamento (não é estúdio nem remoto) e o local está vazio,
               // forçamos o usuário a selecionar o local abrindo o mapa.
-              const isNoTravelCost = category === 'studio' || serviceId === 'edit_only' || (category === 'commercial' && commercialMode === 'studio');
+              const isNoTravelCost = category === 'studio' || serviceId === 'edit_only' || (category === 'commercial' && commercialMode === 'studio') || (category === 'social' && serviceId === 'mesversario' && commercialMode === 'studio');
               
               if (!isNoTravelCost && (!clientData.location || clientData.location.trim().length < 3)) {
                   actions.setIsMapOpen(true);
@@ -500,6 +501,10 @@ export const useQuoteLogic = ({
                    ? ` + ${videoQty} Vídeo${videoQty > 1 ? 's' : ''} Extra${videoQty > 1 ? 's' : ''} (${quoteState.videoDevice === 'camera' ? 'Câmera' : 'Mobile'})`
                    : ` + ${videoQty} Vídeo${videoQty > 1 ? 's' : ''} (${quoteState.videoDevice === 'camera' ? 'Câmera' : 'Mobile'})`;
            }
+       } else if (category === 'social' && serviceId === 'mesversario') {
+           const planLabel = quoteState.mesversarioPlan === 'annual' ? 'Pacote Anual (10x de R$ 300,00/mês)' : 'Avulso (10 fotos digitais)';
+           const locLabel = commercialMode === 'studio' ? 'Estúdio (Frete Isento)' : 'Externo (Frete à parte)';
+           metricLabel = `${planLabel} • ${locLabel}`;
        } else {
            const baseHours = serviceId === 'graduation' ? 4 : 2;
            metricLabel = `${hours}h de Cobertura`;
@@ -513,6 +518,11 @@ export const useQuoteLogic = ({
   } else {
        if (serviceId === 'comm_combo') metricLabel = `${qty} Fotos + ${videoQty} Vídeo${videoQty > 1 ? 's' : ''} (${quoteState.videoDevice === 'camera' ? 'Câmera' : 'Mobile'})`;
        else if (serviceId === 'comm_video' || serviceId === 'social_video') metricLabel = `${qty} Vídeo${qty > 1 ? 's' : ''} (${quoteState.videoDevice === 'camera' ? 'Câmera' : 'Mobile'})`;
+       else if (category === 'social' && serviceId === 'mesversario') {
+           const planLabel = quoteState.mesversarioPlan === 'annual' ? 'Pacote Anual (10x de R$ 300,00/mês)' : 'Avulso (10 fotos digitais)';
+           const locLabel = commercialMode === 'studio' ? 'Estúdio (Frete Isento)' : 'Externo (Frete à parte)';
+           metricLabel = `${planLabel} • ${locLabel}`;
+       }
        else if (category === 'social') {
            metricLabel = `${qty} Fotos (Mínimo 8)`;
            if (videoQty > 0) {

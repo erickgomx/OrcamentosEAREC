@@ -28,6 +28,23 @@ import { PricingContext, PricingResult, QuoteState, PriceBreakdownItem } from ".
 export class PricingEngine {
 
   /**
+   * Retorna o valor unitário do vídeo adicional/profissional de acordo com categoria e serviço.
+   * - Mobile: R$ 350 (padrão; nota de R$ 400 para coberturas acima de 3h–4h).
+   * - Câmera:
+   *   - Casamento: R$ 1.000
+   *   - 15 Anos / 15 Anos Reduzido: R$ 850 (drone separado: R$ 250)
+   *   - Chá Revelação: R$ 750
+   *   - Demais categorias sociais / padrão: R$ 600
+   */
+  static getVideoUnitPrice(category: QuoteState['category'], serviceId: QuoteState['serviceId'], videoDevice?: QuoteState['videoDevice']): number {
+    if (videoDevice !== 'camera') return 350;
+    if (category === 'wedding') return 1000;
+    if (category === 'social' && (serviceId === 'fifteen' || serviceId === 'fifteen_reduced')) return 850;
+    if (category === 'social' && serviceId === 'cha_revelacao') return 750;
+    return 600;
+  }
+
+  /**
    * Método principal de cálculo.
    * Centraliza o fluxo de roteamento de cálculo e aplicação de adicionais transversais.
    */
@@ -77,9 +94,9 @@ export class PricingEngine {
 
   /**
    * Cálculo para a categoria CASAMENTOS (Wedding)
-   * Pacotes: Base (650), Clássico (900), Romance (1150) e Mais Essência (1750, inclui 1 vídeo).
+   * Pacotes: Civil (350), Base (650), Clássico (900), Romance (1150) e Mais Essência (1750, inclui 1 vídeo).
    * Horas extras acima de 2h: +R$ 250/h.
-   * Vídeos adicionais opcionais: Câmera (R$ 600) ou Mobile (R$ 350).
+   * Vídeos adicionais opcionais: Câmera (R$ 1.000) ou Mobile (R$ 350).
    */
   private static calculateWedding(state: QuoteState, ctx: PricingContext): PricingResult {
     const { serviceId, hours } = state;
@@ -122,7 +139,7 @@ export class PricingEngine {
     const { videoQty, videoDevice } = state;
     if (videoQty && videoQty > 0) {
       const isCam = videoDevice === 'camera';
-      const videoUnitPrice = isCam ? 600 : 350;
+      const videoUnitPrice = this.getVideoUnitPrice('wedding', serviceId, videoDevice);
       const videoTotal = videoQty * videoUnitPrice;
       total += videoTotal;
       const videoLabel = serviceId === 'wedding_essence'
@@ -149,7 +166,16 @@ export class PricingEngine {
     const breakdown: PriceBreakdownItem[] = [];
     let total = 0;
 
-    if (serviceId === 'graduation') {
+    if (serviceId === 'mesversario') {
+      const isAnnual = state.mesversarioPlan === 'annual';
+      const val = isAnnual ? table.mesversario.annualPrice : table.mesversario.base;
+      total += val;
+      breakdown.push({
+        label: isAnnual ? 'Mêsversário — Pacote Anual (10x de R$ 300,00/mês)' : 'Mêsversário — Avulso (10 fotos digitais)',
+        value: val,
+        type: 'base'
+      });
+    } else if (serviceId === 'graduation') {
       // Formatura: 4h inclusas (R$ 800), horas extras a R$ 250/h
       total += table.graduation.base;
       breakdown.push({ label: table.graduation.label, value: table.graduation.base, type: 'base' });
@@ -174,10 +200,12 @@ export class PricingEngine {
         type: 'base'
       });
     } else {
-      // Birthday / Fifteen / Baptism / Party / Event
+      // Birthday / Fifteen / Fifteen Reduced / Chá Revelação / Baptism / Party / Event
       let ref;
       if (serviceId === 'baptism') ref = table.baptism;
       else if (serviceId === 'fifteen') ref = table.fifteen;
+      else if (serviceId === 'fifteen_reduced') ref = table.fifteen_reduced;
+      else if (serviceId === 'cha_revelacao') ref = table.cha_revelacao;
       else if (serviceId === 'social_party') ref = table.social_party;
       else if (serviceId === 'social_event') ref = table.social_event;
       else ref = table.birthday; // Default
@@ -204,7 +232,7 @@ export class PricingEngine {
     // Adicional opcional de vídeo no Social (seja mobile ou câmera)
     if (serviceId !== 'social_video' && videoQty && videoQty > 0) {
       const isCam = videoDevice === 'camera';
-      const videoUnitPrice = isCam ? 600 : 350;
+      const videoUnitPrice = this.getVideoUnitPrice('social', serviceId, videoDevice);
       const videoTotal = videoQty * videoUnitPrice;
       total += videoTotal;
       breakdown.push({
@@ -451,8 +479,9 @@ export class PricingEngine {
 
     // 3. Frete / Deslocamento
     // Regra: Estúdio é SEMPRE isento, independente de distância ou modo. Edição também.
-    // Se for comercial em modo ESTÚDIO, também é isento.
-    const isExemptFromTravel = category === 'studio' || state.serviceId === 'edit_only' || isCommercialStudio;
+    // Se for comercial ou mêsversário em modo ESTÚDIO, também é isento.
+    const isMesversarioStudio = category === 'social' && state.serviceId === 'mesversario' && commercialMode === 'studio';
+    const isExemptFromTravel = category === 'studio' || state.serviceId === 'edit_only' || isCommercialStudio || isMesversarioStudio;
     
     // SÓ ADICIONA FRETE SE O CONTEXTO PERMITIR (includeFreight)
     // Isso garante que no modo de configuração o valor exibido seja apenas dos serviços

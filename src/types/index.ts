@@ -25,7 +25,7 @@
  * - 'welcome': Tela de apresentação/boas-vindas legada mantida por compatibilidade.
  */
 // Controle de Navegação Global
-export type ViewState = 'confirmation' | 'intro' | 'welcome' | 'quote' | 'portfolio' | 'produtora';
+export type ViewState = 'confirmation' | 'intro' | 'welcome' | 'quote_mode' | 'quote' | 'quote_guided' | 'portfolio' | 'produtora';
 
 /**
  * Define a natureza do local onde as fotos/vídeos serão captados.
@@ -59,8 +59,8 @@ export type ServiceCategory = 'wedding' | 'social' | 'commercial' | 'studio' | '
  */
 // IDs únicos para cada "Produto" vendável no sistema
 export type ServiceId = 
-  | 'birthday' | 'fifteen' | 'graduation' | 'baptism' | 'social_party' | 'social_event' | 'social_video'
-  | 'wedding_base' | 'wedding_classic' | 'wedding_romance' | 'wedding_essence'
+  | 'birthday' | 'fifteen' | 'fifteen_reduced' | 'cha_revelacao' | 'mesversario' | 'graduation' | 'baptism' | 'social_party' | 'social_event' | 'social_video'
+  | 'wedding_civil' | 'wedding_base' | 'wedding_classic' | 'wedding_romance' | 'wedding_essence'
   | 'comm_photo' | 'comm_video' | 'comm_combo'
   | 'studio_photo' | 'studio_video'
   | 'edit_only' | 'cam_cap' | 'mobile_cap' | 'drone' | 'custom_bundle'
@@ -84,7 +84,8 @@ export interface QuoteState {
   selectionMode: 'duration' | 'quantity'; // Define se cobra por tempo ou por entrega
   commercialMode?: 'on_location' | 'studio';
   projectType?: 'commercial' | 'personal'; // Novo: Define local para categoria Comercial
-  videoDevice?: 'mobile' | 'camera'; // Comércio apenas vídeo: 'mobile' (350) ou 'camera' (600)
+  videoDevice?: 'mobile' | 'camera'; // Vídeo: 'mobile' (350) ou 'camera' (valor varia por categoria)
+  mesversarioPlan?: 'single' | 'annual'; // Mêsversário: 'single' (R$ 300) ou 'annual' (R$ 3.000 / 10x R$ 300)
   camCapHours?: number;
   mobileCapHours?: number;
   edit30sQty?: number;

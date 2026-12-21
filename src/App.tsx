@@ -9,6 +9,7 @@
 // ============================================================================
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, Suspense } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Compass, SlidersHorizontal } from 'lucide-react';
 import ConfirmationView from './pages/ConfirmationView';
 import Loading from './components/ui/Loading';
 import Logo from './components/ui/Logo';
@@ -16,6 +17,8 @@ import BackgroundFilmStrips from './components/ui/BackgroundFilmStrips';
 import ThemeToggle from './components/ui/ThemeToggle';
 
 const QuoteView = React.lazy(() => import('./pages/QuoteView'));
+const GuidedQuoteView = React.lazy(() => import('./pages/GuidedQuoteView'));
+const QuoteModeSelectorView = React.lazy(() => import('./pages/QuoteModeSelectorView'));
 const WelcomeView = React.lazy(() => import('./pages/WelcomeView'));
 const IntroView = React.lazy(() => import('./pages/IntroView'));
 const PortfolioView = React.lazy(() => import('./pages/PortfolioView'));
@@ -57,6 +60,21 @@ const resolveViewFromLocation = (): ViewState => {
     return 'portfolio';
   }
   if (
+    p === '/orcamento/guiado' ||
+    p === '/orçamento/guiado' ||
+    p === '/orcamentos/guiado' ||
+    p === '/orçamentos/guiado' ||
+    p === '/guiado'
+  ) {
+    return 'quote_guided';
+  }
+  if (
+    p === '/orcamento/modo' ||
+    p === '/orçamento/modo'
+  ) {
+    return 'quote_mode';
+  }
+  if (
     p === '/orcamento' ||
     p === '/orçamento' ||
     p === '/orcamentos' ||
@@ -94,14 +112,14 @@ const App: React.FC = () => {
   const [isQuoteSuccess, setIsQuoteSuccess] = useState(false);
 
   // Novo estado: Modo Rápido
-  const [isQuickMode, setIsQuickMode] = useState(() => initialView === 'quote');
+  const [isQuickMode, setIsQuickMode] = useState(() => initialView === 'quote' || initialView === 'quote_guided');
 
   const [clientData, setClientData] = useState<ClientData | null>(() => {
     try {
       const saved = localStorage.getItem('earec_client_data');
       if (saved) return JSON.parse(saved);
     } catch {}
-    return initialView === 'quote' ? EMPTY_CLIENT_DATA : null;
+    return initialView === 'quote' || initialView === 'quote_guided' ? EMPTY_CLIENT_DATA : null;
   });
 
   const [quoteState, setQuoteState] = useState<QuoteState>({
@@ -158,7 +176,9 @@ const App: React.FC = () => {
     const prefetch = () => {
       import('./pages/IntroView');
       import('./pages/WelcomeView');
+      import('./pages/QuoteModeSelectorView');
       import('./pages/QuoteView');
+      import('./pages/GuidedQuoteView');
     };
     const w = window as unknown as {
       requestIdleCallback?: (cb: () => void) => number;
@@ -182,9 +202,13 @@ const App: React.FC = () => {
       }
       if (nextView === 'quote') {
         setClientData((prev) => prev ?? EMPTY_CLIENT_DATA);
-        if (viewRef.current !== 'quote') {
+        if (viewRef.current !== 'quote' && viewRef.current !== 'quote_guided') {
           setQuoteState((prev) => ({ ...prev, category: null }));
         }
+        setIsQuickMode(true);
+      }
+      if (nextView === 'quote_guided') {
+        setClientData((prev) => prev ?? EMPTY_CLIENT_DATA);
         setIsQuickMode(true);
       }
       setView(nextView);
@@ -209,7 +233,13 @@ const App: React.FC = () => {
     window.scrollTo(0, 0);
   };
 
-  const handleQuickStart = async () => {
+  const handleOpenModeSelector = () => {
+    setIsQuoteSuccess(false);
+    changeView('quote_mode', '/orcamento/modo');
+    window.scrollTo(0, 0);
+  };
+
+  const handleQuickStart = async (mode: 'full' | 'guided' = 'full') => {
     setClientData({
       name: '',
       location: '',
@@ -220,11 +250,31 @@ const App: React.FC = () => {
     setIsQuickMode(true);
     setIsLoading(true);
     setIsQuoteSuccess(false);
-    await delay(800);
+    await delay(500);
     setIsLoading(false);
-    changeView('quote', '/orcamento');
+    if (mode === 'guided') {
+      changeView('quote_guided', '/orcamento/guiado');
+    } else {
+      changeView('quote', '/orcamento');
+    }
     window.scrollTo(0, 0);
   };
+
+  const handleSwitchToGuided = useCallback(() => {
+    setIsQuoteSuccess(false);
+    setClientData((prev) => prev ?? EMPTY_CLIENT_DATA);
+    setIsQuickMode(true);
+    changeView('quote_guided', '/orcamento/guiado');
+    window.scrollTo(0, 0);
+  }, [changeView]);
+
+  const handleSwitchToFull = useCallback(() => {
+    setIsQuoteSuccess(false);
+    setClientData((prev) => prev ?? EMPTY_CLIENT_DATA);
+    setIsQuickMode(true);
+    changeView('quote', '/orcamento');
+    window.scrollTo(0, 0);
+  }, [changeView]);
 
   const handleRequestForm = () => {
     changeView('welcome', '/orcamento');
@@ -252,10 +302,34 @@ const App: React.FC = () => {
 
   return (
     <main className="w-full min-h-[100dvh] bg-white dark:bg-[#080808] text-[#18181B] dark:text-[#F4F4F5] selection:bg-brand-DEFAULT selection:text-white overflow-x-hidden font-sans relative transition-colors duration-300">
-      {(!showSplash && (view !== 'quote' || isQuoteSuccess)) && <BackgroundFilmStrips />}
-      {/* Botao Elegante de Modo Escuro / Claro na parte superior */}
+      {(!showSplash && ((view !== 'quote' && view !== 'quote_guided') || isQuoteSuccess)) && <BackgroundFilmStrips />}
+      {/* Controles flutuantes no topo direito: troca de tipo de orcamento + tema */}
       {!showSplash && (
-        <div className="fixed top-3 right-3 sm:top-5 sm:right-6 md:top-6 md:right-8 z-[70]">
+        <div className="fixed top-3 right-3 sm:top-5 sm:right-6 md:top-6 md:right-8 z-[70] flex items-center gap-2">
+          {view === 'quote' && !isQuoteSuccess && (
+            <button
+              type="button"
+              onClick={handleSwitchToGuided}
+              className="h-9 px-2.5 sm:px-3.5 rounded-full bg-white/95 dark:bg-[#141414]/90 hover:bg-white dark:hover:bg-[#1c1c1c] border border-stone-200/90 dark:border-white/[0.1] hover:border-brand-DEFAULT/50 text-stone-700 dark:text-neutral-200 hover:text-brand-DEFAULT dark:hover:text-white backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_25px_rgba(0,0,0,0.6)] transition-all duration-300 flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold cursor-pointer select-none"
+              title="Alternar para o modo guiado mantendo suas escolhas"
+              aria-label="Alternar para o modo guiado"
+            >
+              <Compass size={14} />
+              <span className="hidden sm:inline">Modo guiado</span>
+            </button>
+          )}
+          {view === 'quote_guided' && !isQuoteSuccess && (
+            <button
+              type="button"
+              onClick={handleSwitchToFull}
+              className="h-9 px-2.5 sm:px-3.5 rounded-full bg-white/95 dark:bg-[#141414]/90 hover:bg-white dark:hover:bg-[#1c1c1c] border border-stone-200/90 dark:border-white/[0.1] hover:border-brand-DEFAULT/50 text-stone-700 dark:text-neutral-200 hover:text-brand-DEFAULT dark:hover:text-white backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_25px_rgba(0,0,0,0.6)] transition-all duration-300 flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold cursor-pointer select-none"
+              title="Ver modo completo"
+              aria-label="Alternar para o modo completo"
+            >
+              <SlidersHorizontal size={14} />
+              <span className="hidden sm:inline">Completo</span>
+            </button>
+          )}
           <ThemeToggle />
         </div>
       )}
@@ -322,8 +396,17 @@ const App: React.FC = () => {
                   setIsQuickMode(false);
                   changeView('welcome', '/orcamento');
                 }}
-                onQuickStart={handleQuickStart}
+                onQuickStart={handleOpenModeSelector}
                 onOpenProdutora={() => changeView('produtora', '/produtora')}
+              />
+            )}
+
+            {/* 2.1 SELETOR DE MODO (GUIADO vs COMPLETO) */}
+            {view === 'quote_mode' && (
+              <QuoteModeSelectorView
+                onSelectGuided={() => handleQuickStart('guided')}
+                onSelectFull={() => handleQuickStart('full')}
+                onBack={() => changeView('intro', '/inicio')}
               />
             )}
 
@@ -339,7 +422,7 @@ const App: React.FC = () => {
               />
             )}
 
-            {/* 4. CONFIGURADOR (QUOTE) */}
+            {/* 4. CONFIGURADOR (QUOTE - MODO COMPLETO) */}
             {view === 'quote' && (clientData ?? EMPTY_CLIENT_DATA) && (
               <QuoteView
                 clientData={clientData ?? EMPTY_CLIENT_DATA}
@@ -347,11 +430,12 @@ const App: React.FC = () => {
                 config={config}
                 onBack={() =>
                   changeView(
-                    isQuickMode ? 'intro' : 'welcome',
-                    isQuickMode ? '/inicio' : '/orcamento'
+                    isQuickMode ? 'quote_mode' : 'welcome',
+                    isQuickMode ? '/orcamento/modo' : '/orcamento'
                   )
                 }
                 onNavigateHome={() => changeView('intro', '/inicio')}
+                onSwitchToGuided={handleSwitchToGuided}
                 quoteState={quoteState}
                 setQuoteState={setQuoteState}
                 onSuccess={() => setIsQuoteSuccess(true)}
@@ -360,11 +444,27 @@ const App: React.FC = () => {
               />
             )}
 
+            {/* 4.1 CONFIGURADOR GUIADO (QUOTE_GUIDED) */}
+            {view === 'quote_guided' && (clientData ?? EMPTY_CLIENT_DATA) && (
+              <GuidedQuoteView
+                clientData={clientData ?? EMPTY_CLIENT_DATA}
+                onUpdateClientData={setClientData}
+                config={config}
+                onBack={() => changeView('quote_mode', '/orcamento/modo')}
+                onNavigateHome={() => changeView('intro', '/inicio')}
+                onSwitchToFull={handleSwitchToFull}
+                quoteState={quoteState}
+                setQuoteState={setQuoteState}
+                onSuccess={() => setIsQuoteSuccess(true)}
+                isQuickMode={isQuickMode}
+              />
+            )}
+
             {/* 5. ROTA /PORTFOLIO */}
             {view === 'portfolio' && (
               <PortfolioView
                 onNavigateHome={() => changeView('intro', '/inicio')}
-                onStartQuote={handleQuickStart}
+                onStartQuote={handleOpenModeSelector}
               />
             )}
           </Suspense>

@@ -66,6 +66,14 @@ export class AppConfig {
   static readonly PRICING_TABLE = {
     // --- 1. CASAMENTOS & MATRIMÔNIOS ---
     wedding: {
+        wedding_civil: {
+            base: 350,
+            hoursIncluded: 2,
+            hourPrice: 250,
+            label: "Casamento Civil",
+            composition: "Até 2h + até 13 fotos",
+            description: "Cobertura de Casamento Civil no cartório (até 2h de duração, entrega de até 13 fotos)"
+        },
         wedding_base: { 
             base: 650, 
             label: "Casamento (Base)",
@@ -132,8 +140,31 @@ export class AppConfig {
             hourPrice: 250, 
             label: "15 Anos",
             composition: "2h de evento (até 80 fotos)",
-            description: "2h de evento (até 80 fotos cobre Making-of; Recepção; Valsa e Balada com estética editorial/jovem)" 
+            description: "2h de evento (até 80 fotos cobre Making-of; Recepção; Valsa e Balada com estética editorial/jovem). Vídeo Câmera: R$ 850 (Drone à parte: R$ 250)." 
         }, 
+        fifteen_reduced: {
+            base: 400,
+            hoursIncluded: 2,
+            hourPrice: 250,
+            label: "15 Anos Reduzido",
+            composition: "2h de evento (até 45 fotos)",
+            description: "2h de evento (até 45 fotos, +R$ 250/h adicional). Vídeo Câmera: R$ 850 (Drone à parte: R$ 250)."
+        },
+        cha_revelacao: {
+            base: 400,
+            hoursIncluded: 2,
+            hourPrice: 250,
+            label: "Chá Revelação",
+            composition: "2h de evento + Galeria Digital",
+            description: "Cobertura de Chá Revelação (2h de evento + Galeria Digital). Vídeo Câmera: R$ 750 | Mobile: R$ 350."
+        },
+        mesversario: {
+            base: 300,
+            annualPrice: 3000,
+            label: "Mêsversário",
+            composition: "Avulso: 10 fotos | Anual: 10x de R$ 300/mês",
+            description: "Avulso: R$ 300 (10 fotos digitais). Pacote Anual: R$ 3.000 (10x de R$ 300,00/mês). Isento de deslocamento em estúdio; à parte se externo."
+        },
         graduation: { 
             base: 800, 
             hoursIncluded: 4,

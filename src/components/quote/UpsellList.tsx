@@ -17,9 +17,10 @@
 // ============================================================================
 import React, { useState } from 'react';
 import { motion, AnimatePresence, Variants } from 'framer-motion';
-import { Heart, Sparkles, Hand, Gem, MessageCircle, Gift, Users, GlassWater, PlaneTakeoff, GraduationCap, Building2, Camera, MapPin, Search, Clock, Zap, Video, Minus, Plus, ChevronRight, HelpCircle, Check, Play, Map as MapIcon, X, Battery, Star , User } from 'lucide-react';
+import { Heart, HeartHandshake, Sparkles, Hand, Gem, MessageCircle, Gift, Users, GlassWater, PlaneTakeoff, GraduationCap, Building2, Camera, MapPin, Search, Clock, Zap, Video, Minus, Plus, ChevronRight, HelpCircle, Check, Play, Map as MapIcon, X, Battery, Star, User, FileSignature, Church, Cake, CakeSlice, PartyPopper, Crown, Baby, CalendarHeart, Clapperboard, Aperture, Film, Layers } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { AppConfig } from '../../config/AppConfig';
+import { PricingEngine } from '../../core/PricingEngine';
 import AnimatedNumber from '../ui/AnimatedNumber';
 
 import { fadeInUp, staggerContainer, modalVariants, cardItemVariants } from '../../lib/animations';
@@ -66,6 +67,7 @@ interface UpsellListProps {
   isQuickMode?: boolean; onContactRequest: () => void;
   commercialMode: 'on_location' | 'studio'; setCommercialMode: (m: 'on_location' | 'studio') => void;
   videoDevice?: 'mobile' | 'camera'; setVideoDevice?: (d: 'mobile' | 'camera') => void;
+  mesversarioPlan?: 'single' | 'annual'; setMesversarioPlan?: (p: 'single' | 'annual') => void;
 }
 
 const CategoryCard = ({ active, onClick, icon: Icon, label, desc, index = 0 }: any) => (
@@ -131,7 +133,8 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
     isQuickMode = false,
     onContactRequest,
     commercialMode, setCommercialMode, projectType, setProjectType,
-    videoDevice = 'mobile', setVideoDevice
+    videoDevice = 'mobile', setVideoDevice,
+    mesversarioPlan = 'single', setMesversarioPlan
   } = props;
 
   const [infoData, setInfoData] = useState<{ title: string; desc: string; price: string } | null>(null);
@@ -184,10 +187,15 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
 
   const isCustomBundle = false; // Removido para usar o grid padrão
   
+  const currentCameraVideoPrice = PricingEngine.getVideoUnitPrice(category as any, serviceId as any, 'camera');
+  const isMesversario = category === 'social' && serviceId === 'mesversario';
   const isCombo = category === 'commercial' && serviceId === 'comm_combo';
-  const showDuration = (selectionMode === 'duration') && !['custom_bundle'].includes(serviceId) && category !== 'video_production' && serviceId !== 'social_video';
-  const showQuantity = !['custom_bundle'].includes(serviceId) && !isCombo && (selectionMode === 'quantity' || category === 'commercial' || serviceId === 'social_video') && category !== 'video_production';
-  const showDroneAddon = !['studio'].includes(category) && !['custom_bundle', 'edit_only', 'drone'].includes(serviceId);
+  const showDuration = (selectionMode === 'duration') && !['custom_bundle'].includes(serviceId) && category !== 'video_production' && serviceId !== 'social_video' && !isMesversario;
+  const showQuantity = !['custom_bundle'].includes(serviceId) && !isCombo && !isMesversario && (selectionMode === 'quantity' || category === 'commercial' || serviceId === 'social_video') && category !== 'video_production';
+  const showDroneAddon = !['studio'].includes(category) && !['custom_bundle', 'edit_only', 'drone'].includes(serviceId) && !isMesversario;
+  const isNoTravelCost = category === 'studio' || serviceId === 'edit_only' || (category === 'commercial' && commercialMode === 'studio') || (category === 'social' && serviceId === 'mesversario' && commercialMode === 'studio');
+  const requiresLocation = !isNoTravelCost && category !== 'custom';
+  const hasLocation = Boolean(clientData?.location && clientData.location.trim().length >= 3);
 
   const gridClasses = cn(
     "grid grid-cols-2 md:grid-cols-2 gap-2 sm:gap-4 md:gap-6 w-full mx-auto items-stretch",
@@ -285,27 +293,32 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
               >
                   {category === 'wedding' && (
                     <>
-                        <ServiceCard index={0} active={serviceId === 'wedding_base'} onClick={() => handleServiceSelect('wedding_base')} onInfo={setInfoData} icon={Heart} title={TABLE.wedding.wedding_base.label} price={formatCurrency(TABLE.wedding.wedding_base.base)} composition={TABLE.wedding.wedding_base.composition} desc={TABLE.wedding.wedding_base.description} />
-                        <ServiceCard index={1} active={serviceId === 'wedding_classic'} onClick={() => handleServiceSelect('wedding_classic')} onInfo={setInfoData} icon={Sparkles} title={TABLE.wedding.wedding_classic.label} price={formatCurrency(TABLE.wedding.wedding_classic.base)} composition={TABLE.wedding.wedding_classic.composition} desc={TABLE.wedding.wedding_classic.description} />
-                        <ServiceCard index={2} active={serviceId === 'wedding_romance'} onClick={() => handleServiceSelect('wedding_romance')} onInfo={setInfoData} icon={Hand} title={TABLE.wedding.wedding_romance.label} price={formatCurrency(TABLE.wedding.wedding_romance.base)} composition={TABLE.wedding.wedding_romance.composition} desc={TABLE.wedding.wedding_romance.description} highlight />
-                        <ServiceCard index={3} active={serviceId === 'wedding_essence'} onClick={() => handleServiceSelect('wedding_essence')} onInfo={setInfoData} icon={Gem} title={TABLE.wedding.wedding_essence.label} price={formatCurrency(TABLE.wedding.wedding_essence.base)} composition={TABLE.wedding.wedding_essence.composition} desc={TABLE.wedding.wedding_essence.description} highlight />
+                        <ServiceCard index={0} active={serviceId === 'wedding_civil'} onClick={() => handleServiceSelect('wedding_civil')} onInfo={setInfoData} icon={FileSignature} title={TABLE.wedding.wedding_civil.label} price={formatCurrency(TABLE.wedding.wedding_civil.base)} composition={TABLE.wedding.wedding_civil.composition} desc={TABLE.wedding.wedding_civil.description} />
+                        <ServiceCard index={1} active={serviceId === 'wedding_base'} onClick={() => handleServiceSelect('wedding_base')} onInfo={setInfoData} icon={Church} title={TABLE.wedding.wedding_base.label} price={formatCurrency(TABLE.wedding.wedding_base.base)} composition={TABLE.wedding.wedding_base.composition} desc={TABLE.wedding.wedding_base.description} />
+                        <ServiceCard index={2} active={serviceId === 'wedding_classic'} onClick={() => handleServiceSelect('wedding_classic')} onInfo={setInfoData} icon={HeartHandshake} title={TABLE.wedding.wedding_classic.label} price={formatCurrency(TABLE.wedding.wedding_classic.base)} composition={TABLE.wedding.wedding_classic.composition} desc={TABLE.wedding.wedding_classic.description} />
+                        <ServiceCard index={3} active={serviceId === 'wedding_romance'} onClick={() => handleServiceSelect('wedding_romance')} onInfo={setInfoData} icon={Heart} title={TABLE.wedding.wedding_romance.label} price={formatCurrency(TABLE.wedding.wedding_romance.base)} composition={TABLE.wedding.wedding_romance.composition} desc={TABLE.wedding.wedding_romance.description} highlight />
+                        <ServiceCard index={4} active={serviceId === 'wedding_essence'} onClick={() => handleServiceSelect('wedding_essence')} onInfo={setInfoData} icon={Gem} title={TABLE.wedding.wedding_essence.label} price={formatCurrency(TABLE.wedding.wedding_essence.base)} composition={TABLE.wedding.wedding_essence.composition} desc={TABLE.wedding.wedding_essence.description} highlight />
                         
-                        <ServiceCard index={4} active={false} onClick={handleCustomProjectClick} onInfo={setInfoData} icon={MessageCircle} title="Personalizado" price="A Consultar" composition="Projeto Especial" desc="Demandas específicas? Fale com nossa equipe." />
+                        <ServiceCard index={5} active={false} onClick={handleCustomProjectClick} onInfo={setInfoData} icon={MessageCircle} title="Personalizado" price="A Consultar" composition="Projeto Especial" desc="Demandas específicas? Fale com nossa equipe." />
                     </>
                   )}
                   {category === 'social' && (
                     <>
-                        <ServiceCard index={0} active={serviceId === 'birthday'} onClick={() => handleServiceSelect('birthday', selectionMode || 'duration')} onInfo={setInfoData} icon={Gift} title={TABLE.social.birthday.label} price={selectionMode === 'duration' ? formatCurrency(TABLE.social.birthday.base) : "A partir de R$ 200"} composition={selectionMode === 'duration' ? TABLE.social.birthday.composition : "Mínimo 8 fotos inclusas"} desc={TABLE.social.birthday.description} />
+                        <ServiceCard index={0} active={serviceId === 'birthday'} onClick={() => handleServiceSelect('birthday', selectionMode || 'duration')} onInfo={setInfoData} icon={Cake} title={TABLE.social.birthday.label} price={selectionMode === 'duration' ? formatCurrency(TABLE.social.birthday.base) : "A partir de R$ 200"} composition={selectionMode === 'duration' ? TABLE.social.birthday.composition : "Mínimo 8 fotos inclusas"} desc={TABLE.social.birthday.description} />
                         <ServiceCard index={1} active={serviceId === 'social_event'} onClick={() => handleServiceSelect('social_event', selectionMode || 'duration')} onInfo={setInfoData} icon={Users} title={TABLE.social.social_event.label} price={selectionMode === 'duration' ? formatCurrency(TABLE.social.social_event.base) : "A partir de R$ 200"} composition={selectionMode === 'duration' ? TABLE.social.social_event.composition : "Mínimo 8 fotos inclusas"} desc={TABLE.social.social_event.description} highlight />
-                        <ServiceCard index={2} active={serviceId === 'social_party'} onClick={() => handleServiceSelect('social_party', selectionMode || 'duration')} onInfo={setInfoData} icon={GlassWater} title={TABLE.social.social_party.label} price={selectionMode === 'duration' ? formatCurrency(TABLE.social.social_party.base) : "A partir de R$ 200"} composition={selectionMode === 'duration' ? TABLE.social.social_party.composition : "Mínimo 8 fotos inclusas"} desc={TABLE.social.social_party.description} highlight />
+                        <ServiceCard index={2} active={serviceId === 'social_party'} onClick={() => handleServiceSelect('social_party', selectionMode || 'duration')} onInfo={setInfoData} icon={PartyPopper} title={TABLE.social.social_party.label} price={selectionMode === 'duration' ? formatCurrency(TABLE.social.social_party.base) : "A partir de R$ 200"} composition={selectionMode === 'duration' ? TABLE.social.social_party.composition : "Mínimo 8 fotos inclusas"} desc={TABLE.social.social_party.description} highlight />
+                        <ServiceCard index={3} active={serviceId === 'fifteen'} onClick={() => handleServiceSelect('fifteen', selectionMode || 'duration')} onInfo={setInfoData} icon={Crown} title={TABLE.social.fifteen.label} price={selectionMode === 'duration' ? formatCurrency(TABLE.social.fifteen.base) : "A partir de R$ 200"} composition={selectionMode === 'duration' ? TABLE.social.fifteen.composition : "Mínimo 8 fotos inclusas"} desc={TABLE.social.fifteen.description} highlight />
+                        <ServiceCard index={4} active={serviceId === 'fifteen_reduced'} onClick={() => handleServiceSelect('fifteen_reduced', selectionMode || 'duration')} onInfo={setInfoData} icon={Sparkles} title={TABLE.social.fifteen_reduced.label} price={selectionMode === 'duration' ? formatCurrency(TABLE.social.fifteen_reduced.base) : "A partir de R$ 200"} composition={selectionMode === 'duration' ? TABLE.social.fifteen_reduced.composition : "Mínimo 8 fotos inclusas"} desc={TABLE.social.fifteen_reduced.description} />
+                        <ServiceCard index={5} active={serviceId === 'cha_revelacao'} onClick={() => handleServiceSelect('cha_revelacao', selectionMode || 'duration')} onInfo={setInfoData} icon={Baby} title={TABLE.social.cha_revelacao.label} price={selectionMode === 'duration' ? formatCurrency(TABLE.social.cha_revelacao.base) : "A partir de R$ 200"} composition={selectionMode === 'duration' ? TABLE.social.cha_revelacao.composition : "Mínimo 8 fotos inclusas"} desc={TABLE.social.cha_revelacao.description} />
+                        <ServiceCard index={6} active={serviceId === 'mesversario'} onClick={() => handleServiceSelect('mesversario', 'quantity')} onInfo={setInfoData} icon={CakeSlice} title={TABLE.social.mesversario.label} price="A partir de R$ 300" composition={TABLE.social.mesversario.composition} desc={TABLE.social.mesversario.description} />
                         <ServiceCard 
-                            index={3} 
+                            index={7} 
                             active={serviceId === 'social_video'} 
                             onClick={() => {
                                 handleServiceSelect('social_video', 'quantity');
                             }} 
                             onInfo={setInfoData} 
-                            icon={Video} 
+                            icon={Clapperboard} 
                             title={TABLE.social.social_video.label} 
                             price={videoDevice === 'camera' ? "R$ 600 / vídeo" : "R$ 350 / vídeo"} 
                             composition={videoDevice === 'camera' ? "Câmera Cinema Entregue" : "Vídeo Mobile Entregue"} 
@@ -358,7 +371,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                             active={serviceId === 'comm_video'} 
                             onClick={() => handleServiceSelect('comm_video')} 
                             onInfo={setInfoData} 
-                            icon={Video} 
+                            icon={Clapperboard} 
                             title={TABLE.commercial.comm_video.label} 
                             price={videoDevice === 'camera' ? "R$ 600 / vídeo" : "R$ 350 / vídeo"} 
                             composition={videoDevice === 'camera' ? "Câmera Cinema Entregue" : "Vídeo Mobile Entregue"} 
@@ -405,7 +418,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                             active={serviceId === 'comm_combo'} 
                             onClick={() => handleServiceSelect('comm_combo')} 
                             onInfo={setInfoData} 
-                            icon={Zap} 
+                            icon={Layers} 
                             title="Pacote (Foto + Vídeo)" 
                             price={videoDevice === 'camera' ? "R$ 850 base" : "A partir de R$ 600"} 
                             composition={videoDevice === 'camera' ? "10 Fotos tratadas + 1 Vídeo Câmera" : "10 Fotos tratadas + 1 Vídeo Mobile"} 
@@ -422,7 +435,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                             active={serviceId === 'studio_photo'} 
                             onClick={() => handleServiceSelect('studio_photo', 'quantity')} 
                             onInfo={setInfoData} 
-                            icon={Camera} 
+                            icon={Aperture} 
                             title={TABLE.studio.studio_photo.label} 
                             price="A partir de R$ 150" 
                             composition={TABLE.studio.studio_photo.composition} 
@@ -433,7 +446,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                             active={serviceId === 'studio_video'} 
                             onClick={() => handleServiceSelect('studio_video', 'duration')} 
                             onInfo={setInfoData} 
-                            icon={Video} 
+                            icon={Film} 
                             title={TABLE.studio.studio_video.label} 
                             price="R$ 350 base (2h)" 
                             composition={TABLE.studio.studio_video.composition} 
@@ -873,8 +886,86 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                 )}
             </AnimatePresence>
 
+            {/* SELETOR DE PLANO E LOCAL PARA MÊSVERSÁRIO */}
+            {isMesversario && (
+                <motion.div 
+                    variants={fadeInUp} 
+                    initial="hidden"
+                    animate="visible"
+                    className="w-full max-w-lg bg-white/95 dark:bg-[#121212]/80 p-6 rounded-[2rem] border border-stone-200/90 dark:border-white/[0.08] shadow-[0_15px_40px_-10px_rgba(0,0,0,0.06)] dark:shadow-2xl flex flex-col items-center text-center backdrop-blur-xl relative overflow-hidden space-y-5"
+                >
+                    <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-brand-DEFAULT/50 to-transparent" />
+                    
+                    <div className="w-full">
+                        <div className="flex items-center justify-center gap-2 mb-2">
+                            <Camera className="text-brand-DEFAULT" size={20} />
+                            <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-stone-800 dark:text-neutral-300">
+                                Escolha o Plano de Mêsversário
+                            </h3>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 w-full max-w-md mx-auto mt-3">
+                            <button
+                                type="button"
+                                onClick={() => setMesversarioPlan?.('single')}
+                                className={cn(
+                                    "py-3 px-3 rounded-xl text-xs font-medium border transition-all flex flex-col items-center justify-center gap-1",
+                                    mesversarioPlan === 'single'
+                                        ? "bg-brand-DEFAULT border-brand-DEFAULT text-white shadow-md shadow-brand-DEFAULT/30 font-semibold"
+                                        : "bg-stone-100 dark:bg-black/20 border-stone-200/90 dark:border-white/5 text-stone-700 dark:text-neutral-400 hover:text-stone-950 dark:hover:text-white"
+                                )}
+                            >
+                                <span className="font-semibold">Avulso</span>
+                                <span className="text-[11px] opacity-90">R$ 300,00 (10 fotos)</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setMesversarioPlan?.('annual')}
+                                className={cn(
+                                    "py-3 px-3 rounded-xl text-xs font-medium border transition-all flex flex-col items-center justify-center gap-1",
+                                    mesversarioPlan === 'annual'
+                                        ? "bg-brand-DEFAULT border-brand-DEFAULT text-white shadow-md shadow-brand-DEFAULT/30 font-semibold"
+                                        : "bg-stone-100 dark:bg-black/20 border-stone-200/90 dark:border-white/5 text-stone-700 dark:text-neutral-400 hover:text-stone-950 dark:hover:text-white"
+                                )}
+                            >
+                                <span className="font-semibold">Pacote Anual</span>
+                                <span className="text-[11px] opacity-90">R$ 3.000,00</span>
+                                <span className="text-[10px] opacity-80">10x de R$ 300,00/mês</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="w-full pt-4 border-t border-stone-200/80 dark:border-white/10">
+                        <p className="text-[11px] uppercase tracking-widest text-[#DC2626] mb-3 font-bold">Onde será o ensaio?</p>
+                        <div className="flex bg-stone-100 dark:bg-black/40 rounded-xl p-1 w-full max-w-xs mx-auto border border-stone-200/90 dark:border-white/5 gap-1">
+                            <button
+                                type="button"
+                                onClick={() => setCommercialMode('studio')}
+                                className={cn(
+                                    "flex-1 py-2 text-xs font-medium rounded-lg transition-all flex items-center justify-center gap-1.5",
+                                    commercialMode === 'studio' ? "bg-white text-stone-900 dark:bg-white/10 dark:text-white shadow-sm font-semibold" : "text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white"
+                                )}
+                            >
+                                <Building2 size={14} />
+                                Estúdio (Isento)
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setCommercialMode('on_location')}
+                                className={cn(
+                                    "flex-1 py-2 text-xs font-medium rounded-lg transition-all flex items-center justify-center gap-1.5",
+                                    commercialMode !== 'studio' ? "bg-white text-stone-900 dark:bg-white/10 dark:text-white shadow-sm font-semibold" : "text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white"
+                                )}
+                            >
+                                <MapPin size={14} />
+                                Externo (À parte)
+                            </button>
+                        </div>
+                    </div>
+                </motion.div>
+            )}
+
             {/* SELETOR DE VÍDEO PARA EVENTOS SOCIAIS E CASAMENTOS (Mobile ou Câmera) */}
-            {(category === 'social' || category === 'wedding') && serviceId !== 'social_video' && (
+            {(category === 'social' || category === 'wedding') && serviceId !== 'social_video' && !isMesversario && (
                 <motion.div 
                     variants={fadeInUp} 
                     initial="hidden"
@@ -933,7 +1024,9 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                                     Deseja Adicionar Vídeos Extras?
                                 </span>
                                 <span className="text-[11px] text-stone-500 dark:text-neutral-400 mb-3">
-                                    {videoDevice === 'camera' ? "+R$ 600 por vídeo adicional (Câmera)" : "+R$ 350 por vídeo adicional (Mobile)"}
+                                    {videoDevice === 'camera'
+                                        ? `+${formatCurrency(currentCameraVideoPrice)} por vídeo adicional (Câmera)`
+                                        : "+R$ 350 por vídeo adicional (Mobile • R$ 400 acima de 3h–4h)"}
                                 </span>
                                 
                                 <div className="flex items-center justify-between w-full max-w-xs px-2">
@@ -1010,9 +1103,20 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                                     )}
                                 >
                                     <span className="font-semibold">📷 Câmera</span>
-                                    <span className="text-[10px] opacity-80">+R$ 600</span>
+                                    <span className="text-[10px] opacity-80">+{formatCurrency(currentCameraVideoPrice)}</span>
                                 </button>
                             </div>
+
+                            {videoQty > 0 && videoDevice === 'mobile' && (
+                                <p className="mt-3 text-[11px] text-stone-500 dark:text-neutral-400">
+                                    Obs.: Vídeo Mobile sai por <strong>R$ 400</strong> para coberturas acima de 3h–4h.
+                                </p>
+                            )}
+                            {category === 'social' && (serviceId === 'fifteen' || serviceId === 'fifteen_reduced') && (
+                                <p className="mt-2 text-[11px] text-stone-500 dark:text-neutral-400">
+                                    Drone opcional (adicional separado de R$ 250).
+                                </p>
+                            )}
 
                             {videoQty > 0 && (
                                 <div className="mt-4 pt-3 border-t border-stone-200/80 dark:border-white/5 flex items-center justify-between w-full px-2">
@@ -1182,30 +1286,44 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
             )}
 
             {/* 3. LOGISTICS */}
-            {!(travelCost === 0) && (
+            {requiresLocation && (
                 <motion.div 
                     variants={fadeInUp} 
                     initial="hidden"
                     animate="visible"
                     onClick={() => setIsMapOpen(true)} 
-                    className="w-full max-w-lg border border-stone-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between cursor-pointer group hover:bg-stone-50 dark:hover:bg-white/[0.05] shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-none rounded-2xl p-4 md:p-6 transition-colors gap-2 sm:gap-4 overflow-hidden"
+                    className={cn(
+                        "w-full max-w-lg border flex flex-col sm:flex-row sm:items-center justify-between cursor-pointer group hover:bg-stone-50 dark:hover:bg-white/[0.05] shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-none rounded-2xl p-4 md:p-6 transition-colors gap-2 sm:gap-4 overflow-hidden",
+                        hasLocation
+                            ? "border-stone-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-white/[0.02]"
+                            : "border-[#DC2626]/50 bg-[#DC2626]/[0.04] dark:bg-[#DC2626]/[0.08]"
+                    )}
                 >
                     <div className="flex items-center gap-3 md:gap-4 min-w-0 w-full flex-1">
-                        <div className="shrink-0 p-3 md:p-4 bg-stone-100 dark:bg-white/5 rounded-full text-brand-DEFAULT group-hover:bg-brand-DEFAULT group-hover:text-white transition-colors flex items-center justify-center">
+                        <div className={cn(
+                            "shrink-0 p-3 md:p-4 rounded-full group-hover:bg-brand-DEFAULT group-hover:text-white transition-colors flex items-center justify-center",
+                            hasLocation
+                                ? "bg-stone-100 dark:bg-white/5 text-brand-DEFAULT"
+                                : "bg-[#DC2626]/15 text-[#DC2626]"
+                        )}>
                             <MapPin size={20} className="md:w-6 md:h-6" />
                         </div>
                         <div className="text-left min-w-0 flex-1 overflow-hidden">
-                            <p className="text-[10px] md:text-xs uppercase tracking-widest text-stone-500 dark:text-neutral-500 font-bold">Logística</p>
+                            <p className="text-[10px] md:text-xs uppercase tracking-widest text-stone-500 dark:text-neutral-500 font-bold">
+                                {hasLocation ? "Logística" : "Localização obrigatória"}
+                            </p>
                             <p className="text-stone-900 dark:text-white text-sm md:text-lg font-medium mt-0.5 md:mt-1 truncate w-full block">
-                                {isQuickMode && distance === 0 ? "A definir" : (clientData?.location || "Selecionar Local")}
+                                {hasLocation ? clientData.location : "Selecionar local para calcular deslocamento"}
                             </p>
                         </div>
                     </div>
                     <div className="text-left sm:text-right shrink-0 pl-14 sm:pl-0">
                          <p className="text-brand-DEFAULT md:text-stone-600 dark:md:text-neutral-400 text-xs md:text-sm font-medium font-price">
-                             {isQuickMode && distance === 0 
-                                ? "A consultar" 
-                                : `${distance}km • ${travelCost > 0 ? formatCurrency(travelCost) : "Grátis"}`}
+                             {!hasLocation
+                                ? "Informar local"
+                                : distance > 0
+                                    ? `${distance}km • ${travelCost > 0 ? formatCurrency(travelCost) : "Grátis"}`
+                                    : "Calculando..."}
                         </p>
                     </div>
                 </motion.div>

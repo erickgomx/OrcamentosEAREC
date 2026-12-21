@@ -47,6 +47,7 @@ interface QuoteViewProps {
   isQuickMode?: boolean;
   onRequestForm?: () => void; 
   onNavigateHome?: () => void;
+  onSwitchToGuided?: () => void;
   onResetQuote?: () => void;
 }
 
@@ -116,25 +117,37 @@ const QuoteView: React.FC<QuoteViewProps> = (props) => {
       {/* Background sutil */}
       <div className="fixed inset-0 bg-[#FAFAF9] dark:bg-[#080808] -z-10 transition-colors duration-300" />
 
+      {/* Botão Voltar / Início alinhado na mesma linha do Modo guiado e Tema */}
+      <button
+        type="button"
+        onClick={actions.handlePrevStep}
+        className={cn(
+          "fixed top-3 left-3 sm:top-5 sm:left-6 md:top-6 md:left-8 z-[70]",
+          "h-9 rounded-full bg-white/95 dark:bg-[#141414]/90 hover:bg-white dark:hover:bg-[#1c1c1c]",
+          "border border-stone-200/90 dark:border-white/[0.1] hover:border-brand-DEFAULT/50",
+          "text-stone-700 dark:text-neutral-200 hover:text-stone-950 dark:hover:text-white",
+          "backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_25px_rgba(0,0,0,0.6)]",
+          "transition-all duration-300 flex items-center justify-center gap-1.5 cursor-pointer select-none",
+          state.currentStep === 0 ? "w-9 sm:w-auto sm:px-3.5" : "w-9"
+        )}
+        title={state.currentStep === 0 ? "Voltar ao Início" : "Voltar etapa"}
+        aria-label={state.currentStep === 0 ? "Voltar ao Início" : "Voltar etapa"}
+      >
+        <ArrowLeft className="w-4 h-4" />
+        {state.currentStep === 0 && (
+          <span className="text-[11px] sm:text-xs uppercase tracking-wider font-semibold hidden sm:inline">Início</span>
+        )}
+      </button>
+
       {/* HEADER: PROGRESS & NAV */}
       <motion.div 
         variants={staggerContainer}
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="pt-6 md:pt-8 px-4 md:px-6 pb-4 w-full max-w-5xl mx-auto flex flex-col items-center relative z-20"
+        className="pt-14 sm:pt-6 md:pt-8 px-4 md:px-6 pb-4 w-full max-w-5xl mx-auto flex flex-col items-center relative z-20"
       >
-          <motion.div variants={organicItemVariants} className="w-full relative flex justify-center items-center mb-6 px-12 sm:px-0">
-               <button 
-                  onClick={actions.handlePrevStep} 
-                  className="absolute left-0 p-2 md:p-2.5 rounded-full bg-white dark:bg-white/[0.05] border border-stone-200/90 dark:border-white/[0.08] hover:bg-stone-50 dark:hover:bg-white/10 text-stone-700 dark:text-neutral-400 hover:text-stone-950 dark:hover:text-white transition-all flex items-center gap-1.5 shadow-sm dark:shadow-none"
-                  title={state.currentStep === 0 ? "Voltar ao Início" : "Voltar etapa"}
-               >
-                   <ArrowLeft className="w-5 h-5" />
-                   {state.currentStep === 0 && (
-                     <span className="text-xs uppercase tracking-wider font-medium pr-1 hidden sm:inline">Início</span>
-                   )}
-               </button>
+          <motion.div variants={organicItemVariants} className="w-full relative flex justify-center items-center mb-6">
                <div className="flex justify-center items-center">
                   <Logo className="w-48 sm:w-56 md:w-64 opacity-90" />
                </div>
@@ -263,6 +276,11 @@ const QuoteView: React.FC<QuoteViewProps> = (props) => {
                               if (id === 'social_video') {
                                   actions.setQty(1);
                                   actions.setVideoQty(0);
+                              } else if (id === 'mesversario') {
+                                  actions.setQty(10);
+                                  actions.setVideoQty(0);
+                                  actions.setMesversarioPlan('single');
+                                  actions.setCommercialMode('studio');
                               } else {
                                   actions.setQty(8);
                                   actions.setVideoQty(0);
@@ -278,6 +296,8 @@ const QuoteView: React.FC<QuoteViewProps> = (props) => {
                       onContactRequest={actions.handleContactRequest}
                       commercialMode={state.commercialMode}
                       setCommercialMode={actions.setCommercialMode}
+                      mesversarioPlan={quoteState.mesversarioPlan || 'single'}
+                      setMesversarioPlan={actions.setMesversarioPlan}
                     />
                 </motion.div>
             )}
