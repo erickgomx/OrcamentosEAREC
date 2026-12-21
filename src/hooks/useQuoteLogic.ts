@@ -27,7 +27,7 @@
 //    - Gera links diretos com textos formatados para projetos personalizados e corporativos.
 // ============================================================================
 
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { ClientData, QuoteData, QuoteState, PricingContext, ServiceCategory, ServiceId } from '../types';
 import { AppConfig } from '../config/AppConfig';
 import { PricingEngine } from '../core/PricingEngine';
@@ -84,7 +84,6 @@ export const useQuoteLogic = ({
 
       if (current !== target) {
         window.history.pushState({}, '', target);
-        window.dispatchEvent(new PopStateEvent('popstate'));
       }
     }
   }, []);
@@ -111,6 +110,13 @@ export const useQuoteLogic = ({
   const [currentStep, setCurrentStep] = useState(0);
   const [direction, setDirection] = useState(0);
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false);
+  const lastNavTimeRef = useRef(0);
+  const canNavigate = useCallback(() => {
+    const now = Date.now();
+    if (now - lastNavTimeRef.current < 160) return false;
+    lastNavTimeRef.current = now;
+    return true;
+  }, []);
 
   // === STATE: LOCAL UI ===
   const [paymentMethod, setPaymentMethod] = useState<string>('Pix');
@@ -151,9 +157,28 @@ export const useQuoteLogic = ({
   // Destructuring QuoteState for internal use
   const { category, serviceId, hours, qty, videoQty, addDrone, addRealTime, selectionMode, commercialMode } = quoteState;
 
-  // === HELPERS: STATE SETTERS ===
+  // === HELPERS: STATE SETTERS (atômicos e seguros para cliques rápidos) ===
+  const resolveNum = (next: React.SetStateAction<number>, prev: number) =>
+    typeof next === 'function' ? next(prev) : next;
+
+  const setNumField = useCallback(
+    <K extends 'hours' | 'qty' | 'videoQty' | 'droneQty' | 'camCapHours' | 'mobileCapHours' | 'edit30sQty' | 'edit1minQty'>(
+      key: K,
+      value: React.SetStateAction<number>
+    ) => {
+      setQuoteState(prev => {
+        const current = (prev[key] ?? 0) as number;
+        const resolved = resolveNum(value, current);
+        if (prev[key] === resolved) return prev;
+        return { ...prev, [key]: resolved };
+      });
+    },
+    [setQuoteState]
+  );
+
   const actions = {
       setCategory: (c: ServiceCategory) => {
+          if (!canNavigate()) return;
           setQuoteState(prev => ({ 
               ...prev, 
               category: c,
@@ -170,21 +195,67 @@ export const useQuoteLogic = ({
           
           setIsCategoryMenuOpen(false);
       },
-      setServiceId: (s: ServiceId) => setQuoteState(prev => ({ ...prev, serviceId: s })),
-      setHours: (h: number) => setQuoteState(prev => ({ ...prev, hours: h })),
-      setQty: (q: number) => setQuoteState(prev => ({ ...prev, qty: q })),
-      setVideoQty: (q: number) => setQuoteState(prev => ({ ...prev, videoQty: q })),
-      setDroneQty: (d: number) => setQuoteState(prev => ({ ...prev, droneQty: d })),
-      setCamCapHours: (h: number) => setQuoteState(prev => ({ ...prev, camCapHours: h })),
-      setMobileCapHours: (h: number) => setQuoteState(prev => ({ ...prev, mobileCapHours: h })),
-      setEdit30sQty: (q: number) => setQuoteState(prev => ({ ...prev, edit30sQty: q })),
-      setEdit1minQty: (q: number) => setQuoteState(prev => ({ ...prev, edit1minQty: q })),
-      setAddDrone: (b: boolean) => setQuoteState(prev => ({ ...prev, addDrone: b })),
-      setAddRealTime: (b: boolean) => setQuoteState(prev => ({ ...prev, addRealTime: b })),
-      setSelectionMode: (mode: 'duration' | 'quantity') => setQuoteState(prev => ({ ...prev, selectionMode: mode })),
-      setCommercialMode: (mode: 'on_location' | 'studio') => setQuoteState(prev => ({ ...prev, commercialMode: mode })),
-      setProjectType: (mode: 'commercial' | 'personal') => setQuoteState(prev => ({ ...prev, projectType: mode })),
-      setMesversarioPlan: (plan: 'single' | 'annual') => setQuoteState(prev => ({ ...prev, mesversarioPlan: plan })),
+      selectService: (id: ServiceId, mode?: 'duration' | 'quantity') => {
+          setQuoteState(prev => {
+              const next: QuoteState = { ...prev, serviceId: id };
+              if (mode) next.selectionMode = mode;
+
+              if (prev.category === 'commercial') {
+                  if (id === 'comm_photo') next.qty = 8;
+                  else if (id === 'comm_video') next.qty = 1;
+                  else if (id === 'comm_combo') {
+                      next.qty = 10;
+                      next.videoQty = 1;
+                  }
+              } else if (prev.category === 'studio' && id === 'studio_photo') {
+                  next.qty = 7;
+              } else if (prev.category === 'video_production') {
+                  next.qty = 0;
+                  next.videoQty = 0;
+                  next.camCapHours = 0;
+                  next.mobileCapHours = 0;
+                  next.edit30sQty = 0;
+                  next.edit1minQty = 0;
+                  next.droneQty = 0;
+              } else if (prev.category === 'wedding') {
+                  next.qty = 8;
+                  next.videoQty = 0;
+              } else if (prev.category === 'social') {
+                  if (id === 'social_video') {
+                      next.qty = 1;
+                      next.videoQty = 0;
+                  } else if (id === 'mesversario') {
+                      next.qty = 10;
+                      next.videoQty = 0;
+                      next.mesversarioPlan = 'single';
+                      next.commercialMode = 'studio';
+                  } else {
+                      next.qty = 8;
+                      next.videoQty = 0;
+                  }
+              } else {
+                  next.qty = 8;
+              }
+
+              next.hours = id === 'graduation' ? 4 : 2;
+              return next;
+          });
+      },
+      setServiceId: (s: ServiceId) => setQuoteState(prev => (prev.serviceId === s ? prev : { ...prev, serviceId: s })),
+      setHours: (h: React.SetStateAction<number>) => setNumField('hours', h),
+      setQty: (q: React.SetStateAction<number>) => setNumField('qty', q),
+      setVideoQty: (q: React.SetStateAction<number>) => setNumField('videoQty', q),
+      setDroneQty: (d: React.SetStateAction<number>) => setNumField('droneQty', d),
+      setCamCapHours: (h: React.SetStateAction<number>) => setNumField('camCapHours', h),
+      setMobileCapHours: (h: React.SetStateAction<number>) => setNumField('mobileCapHours', h),
+      setEdit30sQty: (q: React.SetStateAction<number>) => setNumField('edit30sQty', q),
+      setEdit1minQty: (q: React.SetStateAction<number>) => setNumField('edit1minQty', q),
+      setAddDrone: (b: boolean) => setQuoteState(prev => (prev.addDrone === b ? prev : { ...prev, addDrone: b })),
+      setAddRealTime: (b: boolean) => setQuoteState(prev => (prev.addRealTime === b ? prev : { ...prev, addRealTime: b })),
+      setSelectionMode: (mode: 'duration' | 'quantity') => setQuoteState(prev => (prev.selectionMode === mode ? prev : { ...prev, selectionMode: mode })),
+      setCommercialMode: (mode: 'on_location' | 'studio') => setQuoteState(prev => (prev.commercialMode === mode ? prev : { ...prev, commercialMode: mode })),
+      setProjectType: (mode: 'commercial' | 'personal') => setQuoteState(prev => (prev.projectType === mode ? prev : { ...prev, projectType: mode })),
+      setMesversarioPlan: (plan: 'single' | 'annual') => setQuoteState(prev => (prev.mesversarioPlan === plan ? prev : { ...prev, mesversarioPlan: plan })),
       
       handleUpdateLocation: (address: string) => {
           onUpdateClientData({ ...clientData, location: address });
@@ -203,90 +274,105 @@ export const useQuoteLogic = ({
   // Recalcula a distância em KM sempre que o endereço do cliente mudar
   useEffect(() => {
     let isMounted = true;
+    const controller = new AbortController();
     const updateDistance = async () => {
         if (clientData.location && clientData.location.length > 3) {
-            const dist = await LocationService.calculateDistance(clientData.location);
+            const dist = await LocationService.calculateDistance(clientData.location, controller.signal);
             if (isMounted) setDistance(dist);
         } else {
             if (isMounted) setDistance(0);
         }
     };
     updateDistance();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+      controller.abort();
+    };
   }, [clientData.location]);
 
-  // === EFFECT: SMART DEFAULTS (Category Change) ===
-  // Ajusta inteligentemente o modo de seleção padrão baseado na categoria escolhida
-  useEffect(() => {
-      if (category === 'wedding') actions.setSelectionMode('duration');
-      if (category === 'commercial') {
-          actions.setSelectionMode('quantity');
-          // Default commercial mode
-          if (!commercialMode) actions.setCommercialMode('on_location');
-      }
-      if (category === 'studio' && serviceId === 'studio_photo') actions.setSelectionMode('quantity');
-      if (category === 'studio' && serviceId === 'studio_video') actions.setSelectionMode('duration');
-      if (category === 'social' && serviceId === 'graduation') actions.setSelectionMode('duration');
-      if (category === 'social' && serviceId === 'social_video') actions.setSelectionMode('quantity');
-  }, [category, serviceId]);
-
-  // === EFFECT: RESET ON CATEGORY CHANGE ===
-  // Garante que o serviceId selecionado pertença legitimamente à categoria ativa
+  // === EFFECT: NORMALIZAÇÃO ATÔMICA AO TROCAR CATEGORIA / SERVIÇO ===
+  // Consolida smart defaults + validação de serviceId em UMA única atualização de estado
+  // (retorna `prev` sem alterar referência quando nada mudou, evitando loops e cascatas).
   useEffect(() => {
       if (!category) return;
-      
-      const table = AppConfig.PRICING_TABLE;
-      const currentCategoryGroup = table[category as keyof typeof table];
-      // @ts-ignore
-      const isIdValid = currentCategoryGroup && Object.keys(currentCategoryGroup).some(key => key === serviceId);
-      
-      if (!isIdValid) {
-        let newServiceId: ServiceId;
-        if (category === 'wedding') newServiceId = 'wedding_base';
-        else if (category === 'social') newServiceId = 'birthday';
-        else if (category === 'commercial') newServiceId = 'comm_photo';
-        else if (category === 'studio') newServiceId = 'studio_photo';
-        else if (category === 'video_production') newServiceId = 'custom_bundle';
-        else newServiceId = 'custom_project';
-        
-        actions.setServiceId(newServiceId);
-        actions.setHours(2);
-        actions.setAddDrone(false);
-        actions.setDroneQty(0);
-        actions.setAddRealTime(false);
-        actions.setCamCapHours(0);
-        actions.setMobileCapHours(0);
-        actions.setEdit30sQty(0);
-        actions.setEdit1minQty(0);
-        
-        if (category === 'commercial') {
-            if (newServiceId === 'comm_photo') actions.setQty(8);
-            else if (newServiceId === 'comm_video') actions.setQty(1);
-        } else if (category === 'studio' && newServiceId === 'studio_photo') {
-            actions.setQty(7);
-        } else if (category === 'video_production') {
-            actions.setQty(0);
-            actions.setVideoQty(0);
-        } else if (category === 'social') {
-            actions.setQty(newServiceId === 'social_video' ? 1 : 8);
-            actions.setVideoQty(0);
-        } else {
-            actions.setQty(8);
-        }
-      }
-      
-      if (category === 'commercial' && serviceId === 'comm_combo') {
-          actions.setQty(10);      
-          actions.setVideoQty(1);  
-      } else if (category === 'social' && serviceId === 'social_video') {
-          actions.setQty(1);
-          actions.setVideoQty(0);
-      } else if (category === 'wedding') {
-          actions.setVideoQty(0);
-      } else if (category !== 'social') {
-          actions.setVideoQty(0);
-      }
-  }, [category, serviceId]);
+
+      setQuoteState(prev => {
+          let changed = false;
+          const next: QuoteState = { ...prev };
+          const setField = <K extends keyof QuoteState>(key: K, value: QuoteState[K]) => {
+              if (next[key] !== value) {
+                  next[key] = value;
+                  changed = true;
+              }
+          };
+
+          // 1. Valida se o serviceId pertence à categoria ativa
+          const table = AppConfig.PRICING_TABLE;
+          const currentCategoryGroup = table[category as keyof typeof table];
+          // @ts-ignore
+          const isIdValid = currentCategoryGroup && Object.keys(currentCategoryGroup).some(key => key === prev.serviceId);
+
+          let effectiveServiceId = prev.serviceId;
+          if (!isIdValid) {
+              if (category === 'wedding') effectiveServiceId = 'wedding_base';
+              else if (category === 'social') effectiveServiceId = 'birthday';
+              else if (category === 'commercial') effectiveServiceId = 'comm_photo';
+              else if (category === 'studio') effectiveServiceId = 'studio_photo';
+              else if (category === 'video_production') effectiveServiceId = 'custom_bundle';
+              else effectiveServiceId = 'custom_project';
+
+              setField('serviceId', effectiveServiceId);
+              setField('hours', 2);
+              setField('addDrone', false);
+              setField('droneQty', 0);
+              setField('addRealTime', false);
+              setField('camCapHours', 0);
+              setField('mobileCapHours', 0);
+              setField('edit30sQty', 0);
+              setField('edit1minQty', 0);
+
+              if (category === 'commercial') {
+                  setField('qty', 8);
+              } else if (category === 'studio' && effectiveServiceId === 'studio_photo') {
+                  setField('qty', 7);
+              } else if (category === 'video_production') {
+                  setField('qty', 0);
+                  setField('videoQty', 0);
+              } else if (category === 'social') {
+                  setField('qty', 8);
+                  setField('videoQty', 0);
+              } else {
+                  setField('qty', 8);
+              }
+          }
+
+          // 2. Smart defaults de modo de seleção
+          if (category === 'wedding') setField('selectionMode', 'duration');
+          if (category === 'commercial') {
+              setField('selectionMode', 'quantity');
+              if (!prev.commercialMode) setField('commercialMode', 'on_location');
+          }
+          if (category === 'studio' && effectiveServiceId === 'studio_photo') setField('selectionMode', 'quantity');
+          if (category === 'studio' && effectiveServiceId === 'studio_video') setField('selectionMode', 'duration');
+          if (category === 'social' && effectiveServiceId === 'graduation') setField('selectionMode', 'duration');
+          if (category === 'social' && effectiveServiceId === 'social_video') setField('selectionMode', 'quantity');
+
+          // 3. Regras de quantidade mínima / vídeo
+          if (category === 'commercial' && effectiveServiceId === 'comm_combo') {
+              if (!isIdValid || prev.qty < 10) setField('qty', 10);
+              if (!isIdValid || prev.videoQty < 1) setField('videoQty', 1);
+          } else if (category === 'social' && effectiveServiceId === 'social_video') {
+              if (!isIdValid) setField('qty', 1);
+              setField('videoQty', 0);
+          } else if (category === 'wedding') {
+              if (!isIdValid) setField('videoQty', 0);
+          } else if (category !== 'social') {
+              if (prev.videoQty !== 0) setField('videoQty', 0);
+          }
+
+          return changed ? next : prev;
+      });
+  }, [category, serviceId, setQuoteState]);
 
   // === PRICING ENGINE ===
   // Executa o cálculo determinístico através da classe PricingEngine
@@ -323,6 +409,7 @@ export const useQuoteLogic = ({
   
   const handleNextStep = () => {
       if (currentStep === 0 && !category) return;
+      if (!canNavigate()) return;
 
       if (currentStep < steps.length - 1) {
           setDirection(1);
@@ -359,6 +446,7 @@ export const useQuoteLogic = ({
   };
 
   const handlePrevStep = () => {
+      if (!canNavigate()) return;
       if (currentStep > 0) {
           setDirection(-1);
           setCurrentStep(prev => {
@@ -449,7 +537,6 @@ export const useQuoteLogic = ({
     if (typeof window !== 'undefined') {
       if (window.location.pathname !== '/orcamento') {
         window.history.pushState({}, '', '/orcamento');
-        window.dispatchEvent(new PopStateEvent('popstate'));
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }

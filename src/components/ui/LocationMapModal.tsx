@@ -31,6 +31,7 @@ const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, on
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
+  const fetchAbortRef = useRef<AbortController | null>(null);
   
   const [currentAddress, setCurrentAddress] = useState(initialAddress || "Carregando posição...");
   const [isLoading, setIsLoading] = useState(true);
@@ -58,6 +59,7 @@ const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, on
     }
 
     // Pequeno delay para garantir que o DOM renderizou o container
+    const resizeTimers: ReturnType<typeof setTimeout>[] = [];
     const timer = setTimeout(() => {
         if (mapContainerRef.current) {
             // Evita erro 'Map container is already initialized' no Leaflet
@@ -101,8 +103,12 @@ const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, on
 
                 // Força redimensionamento correto do container em modais animados
                 map.invalidateSize();
-                setTimeout(() => map.invalidateSize(), 150);
-                setTimeout(() => map.invalidateSize(), 400);
+                resizeTimers.push(setTimeout(() => {
+                    if (mapInstanceRef.current === map) map.invalidateSize();
+                }, 150));
+                resizeTimers.push(setTimeout(() => {
+                    if (mapInstanceRef.current === map) map.invalidateSize();
+                }, 400));
 
                 // 3. Ícone Personalizado Cinematográfico com a identidade vermelha EAREC
                 const customIcon = L.divIcon({
@@ -161,6 +167,9 @@ const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, on
     // Desmontagem e limpeza de listeners de memória
     return () => {
         clearTimeout(timer);
+        resizeTimers.forEach(clearTimeout);
+        fetchAbortRef.current?.abort();
+        fetchAbortRef.current = null;
         if (mapInstanceRef.current) {
             try {
                 mapInstanceRef.current.off();
@@ -175,14 +184,18 @@ const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, on
 
   // Função para buscar endereço por coordenadas (Reverse Geocoding)
   const fetchAddress = async (lat: number, lng: number) => {
+      fetchAbortRef.current?.abort();
+      const controller = new AbortController();
+      fetchAbortRef.current = controller;
       setIsLoading(true);
       try {
           const response = await fetch(
               `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
-              { headers: { 'Accept-Language': 'pt-BR' } }
+              { headers: { 'Accept-Language': 'pt-BR' }, signal: controller.signal }
           );
           if (!response.ok) throw new Error(`Nominatim error: ${response.status}`);
           const data = await response.json();
+          if (controller.signal.aborted) return;
           
           if (data && data.address) {
               const street = data.address.road || data.address.pedestrian || "";
@@ -199,10 +212,11 @@ const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, on
           } else {
               setCurrentAddress(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
           }
-      } catch (error) {
+      } catch (error: any) {
+          if (error?.name === 'AbortError') return;
           setCurrentAddress(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
       } finally {
-          setIsLoading(false);
+          if (!controller.signal.aborted) setIsLoading(false);
       }
   };
 
@@ -211,13 +225,17 @@ const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, on
     const term = queryAddress || currentAddress;
     if (!term || term.length < 3) return;
 
+    fetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
     setIsLoading(true);
     try {
         // Adiciona "Brasil" para contexto se não houver
         const query = term.toLowerCase().includes('brasil') ? term : `${term}, Brasil`;
         
-        const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
+        const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`, { signal: controller.signal });
         const data = await response.json();
+        if (controller.signal.aborted) return;
 
         if (data && data.length > 0) {
             const lat = parseFloat(data[0].lat);
@@ -229,14 +247,13 @@ const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, on
             if (targetMap && targetMarker) {
                 targetMap.setView([lat, lon], 16);
                 targetMarker.setLatLng([lat, lon]);
-                // Atualiza o texto com o display_name retornado pela API para ficar formatado
-                // Mas mantemos o que o usuário digitou se preferir, aqui opto por manter a sincronia
             }
         }
-    } catch (e) {
+    } catch (e: any) {
+        if (e?.name === 'AbortError') return;
         console.error("Erro na busca:", e);
     } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
     }
   };
 

@@ -73,27 +73,24 @@ export const pageSlideVariants: Variants = {
 export const organicItemVariants: Variants = {
   initial: (direction: number = 1) => ({
     opacity: 0,
-    y: direction >= 0 ? 32 : -32,
+    y: direction >= 0 ? 24 : -24,
     scale: 0.98,
-    filter: 'blur(8px)',
   }),
   animate: {
     opacity: 1,
     y: 0,
     scale: 1,
-    filter: 'blur(0px)',
     transition: {
-      duration: 0.52,
+      duration: 0.4,
       ease: CINE_EASE,
     }
   },
   exit: (direction: number = 1) => ({
     opacity: 0,
-    y: direction >= 0 ? -24 : 24,
-    scale: 0.97,
-    filter: 'blur(6px)',
+    y: direction >= 0 ? -16 : 16,
+    scale: 0.98,
     transition: {
-      duration: 0.3,
+      duration: 0.2,
       ease: CINE_EASE_ORGANIC,
     }
   })
@@ -145,89 +142,71 @@ export const cardItemVariants: Variants = {
 
 export const organicCardVariants: Variants = cardItemVariants;
 
-// Transição de etapas do Wizard e Configurador (passos deslizantes com direção natural)
+// Transição de etapas do Wizard e Configurador (GPU-only: sem filter blur para evitar engasgos em cliques rápidos)
 export const wizardStepVariants: Variants = {
   enter: (direction: number = 1) => ({
     opacity: 0,
-    x: direction > 0 ? 50 : -50,
-    scale: 0.98,
-    filter: 'blur(8px)',
-    transition: {
-      staggerChildren: 0.045,
-      delayChildren: 0.03,
-      duration: 0.45,
-      ease: CINE_EASE
-    }
+    x: direction > 0 ? 36 : -36,
+    scale: 0.99,
   }),
   center: {
     zIndex: 1,
     opacity: 1,
     x: 0,
     scale: 1,
-    filter: 'blur(0px)',
     transition: {
-      duration: 0.45,
+      duration: 0.28,
       ease: CINE_EASE,
-      staggerChildren: 0.045,
-      delayChildren: 0.03
     }
   },
   exit: (direction: number = 1) => ({
     zIndex: 0,
     opacity: 0,
-    x: direction > 0 ? -50 : 50,
-    scale: 0.98,
-    filter: 'blur(8px)',
+    x: direction > 0 ? -36 : 36,
+    scale: 0.99,
     transition: {
-      duration: 0.32,
+      duration: 0.18,
       ease: CINE_EASE_OUT,
-      staggerChildren: 0.035,
-      staggerDirection: -1
     }
   })
 };
 
-// Fade In Up aprimorado com desfoque óptico e slide vertical suave
+// Fade In Up aprimorado (GPU-only: opacity + transform)
 export const fadeInUp: Variants = {
   hidden: { 
     opacity: 0, 
-    y: 26, 
-    filter: 'blur(6px)',
-    scale: 0.98
+    y: 20, 
+    scale: 0.99
   },
   enter: { 
     opacity: 0, 
-    y: 26, 
-    filter: 'blur(6px)',
-    scale: 0.98
+    y: 20, 
+    scale: 0.99
   },
   visible: { 
     opacity: 1, 
     y: 0,
-    filter: 'blur(0px)',
     scale: 1,
     transition: { 
-      duration: 0.48, 
+      duration: 0.32, 
       ease: CINE_EASE 
     }
   },
   center: { 
     opacity: 1, 
     y: 0,
-    filter: 'blur(0px)',
     scale: 1,
     transition: { 
-      duration: 0.48, 
+      duration: 0.32, 
       ease: CINE_EASE 
     }
   },
   exit: {
     opacity: 0,
-    y: -20,
-    filter: 'blur(6px)',
-    scale: 0.98,
+    y: -14,
+    scale: 0.99,
     transition: { 
-      duration: 0.28, 
+      duration: 0.18, 
       ease: CINE_EASE_ORGANIC 
     }
   }

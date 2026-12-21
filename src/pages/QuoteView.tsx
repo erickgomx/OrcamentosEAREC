@@ -204,7 +204,6 @@ const QuoteView: React.FC<QuoteViewProps> = (props) => {
           "flex-1 w-full max-w-5xl mx-auto relative px-4 sm:px-6 md:px-8 flex flex-col items-center",
           state.currentStep === 0 ? "pb-12 sm:pb-16" : "pb-32 sm:pb-40"
       )}>
-          <AnimatePresence initial={false} custom={state.direction} mode="wait">
             {state.viewState === 'config' && (
                 <motion.div 
                     key={state.currentStep}
@@ -212,7 +211,6 @@ const QuoteView: React.FC<QuoteViewProps> = (props) => {
                     variants={wizardStepVariants}
                     initial="enter"
                     animate="center"
-                    exit="exit"
                     className="w-full flex justify-center"
                 >
                    <UpsellList 
@@ -250,45 +248,8 @@ const QuoteView: React.FC<QuoteViewProps> = (props) => {
                       clientData={props.clientData}
                       isMapOpen={state.isMapOpen}
                       setIsMapOpen={actions.setIsMapOpen}
-                      handleServiceSelect={(id, mode) => { 
-                          actions.setServiceId(id); 
-                          if (mode) actions.setSelectionMode(mode); 
-                          // Reset to minimums when explicitly selecting a new package
-                          if (quoteState.category === 'commercial') {
-                              if (id === 'comm_photo') actions.setQty(8);
-                              else if (id === 'comm_video') actions.setQty(1);
-                              else if (id === 'comm_combo') { actions.setQty(10); actions.setVideoQty(1); }
-                          } else if (quoteState.category === 'studio' && id === 'studio_photo') {
-                              actions.setQty(7);
-                          } else if (quoteState.category === 'video_production') {
-                              // Reset all addon controls to 0 initially
-                              actions.setQty(0);
-                              actions.setVideoQty(0);
-                              actions.setCamCapHours(0);
-                              actions.setMobileCapHours(0);
-                              actions.setEdit30sQty(0);
-                              actions.setEdit1minQty(0);
-                              actions.setDroneQty(0);
-                          } else if (quoteState.category === 'wedding') {
-                              actions.setQty(8);
-                              actions.setVideoQty(0);
-                          } else if (quoteState.category === 'social') {
-                              if (id === 'social_video') {
-                                  actions.setQty(1);
-                                  actions.setVideoQty(0);
-                              } else if (id === 'mesversario') {
-                                  actions.setQty(10);
-                                  actions.setVideoQty(0);
-                                  actions.setMesversarioPlan('single');
-                                  actions.setCommercialMode('studio');
-                              } else {
-                                  actions.setQty(8);
-                                  actions.setVideoQty(0);
-                              }
-                          } else {
-                              actions.setQty(8);
-                          }
-                          actions.setHours(2);
+                      handleServiceSelect={(id, mode) => {
+                          actions.selectService(id as any, mode);
                       }}
                       selectionMode={quoteState.selectionMode}
                       setSelectionMode={actions.setSelectionMode}
@@ -301,7 +262,6 @@ const QuoteView: React.FC<QuoteViewProps> = (props) => {
                     />
                 </motion.div>
             )}
-          </AnimatePresence>
       </div>
 
       {/* FOOTER NAVIGATION */}

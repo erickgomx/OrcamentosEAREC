@@ -129,14 +129,18 @@ const SummaryView: React.FC<SummaryViewProps> = ({
   useEffect(() => {
     if (!isEditing) return;
 
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
     setSaveStatus('saving');
     const handler = setTimeout(() => {
         onUpdateClientData(tempData);
         setSaveStatus('saved');
-        setTimeout(() => setSaveStatus('idle'), 2000);
+        idleTimer = setTimeout(() => setSaveStatus('idle'), 2000);
     }, 600); 
 
-    return () => clearTimeout(handler);
+    return () => {
+      clearTimeout(handler);
+      if (idleTimer) clearTimeout(idleTimer);
+    };
   }, [tempData, isEditing, onUpdateClientData]);
 
   const handleFinishEditing = () => {

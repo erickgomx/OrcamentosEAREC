@@ -108,6 +108,7 @@ const App: React.FC = () => {
   viewRef.current = view;
 
   const [isLoading, setIsLoading] = useState(false);
+  const isTransitioningRef = useRef(false);
   const [config, setConfig] = useState<QuoteData>(mockQuote);
   const [isQuoteSuccess, setIsQuoteSuccess] = useState(false);
 
@@ -223,14 +224,20 @@ const App: React.FC = () => {
   }, []);
 
   const handleStart = async (data: ClientData) => {
-    setClientData(data);
-    setIsLoading(true);
-    setIsQuoteSuccess(false);
-    setQuoteState(prev => ({ ...prev, category: null }));
-    await delay(2000);
-    setIsLoading(false);
-    changeView('quote', '/orcamento');
-    window.scrollTo(0, 0);
+    if (isTransitioningRef.current) return;
+    isTransitioningRef.current = true;
+    try {
+      setClientData(data);
+      setIsLoading(true);
+      setIsQuoteSuccess(false);
+      setQuoteState(prev => ({ ...prev, category: null }));
+      await delay(2000);
+      setIsLoading(false);
+      changeView('quote', '/orcamento');
+      window.scrollTo(0, 0);
+    } finally {
+      isTransitioningRef.current = false;
+    }
   };
 
   const handleOpenModeSelector = () => {
@@ -240,24 +247,30 @@ const App: React.FC = () => {
   };
 
   const handleQuickStart = async (mode: 'full' | 'guided' = 'full') => {
-    setClientData({
-      name: '',
-      location: '',
-      date: '',
-      contact: ''
-    });
-    setQuoteState(prev => ({ ...prev, category: null }));
-    setIsQuickMode(true);
-    setIsLoading(true);
-    setIsQuoteSuccess(false);
-    await delay(500);
-    setIsLoading(false);
-    if (mode === 'guided') {
-      changeView('quote_guided', '/orcamento/guiado');
-    } else {
-      changeView('quote', '/orcamento');
+    if (isTransitioningRef.current) return;
+    isTransitioningRef.current = true;
+    try {
+      setClientData({
+        name: '',
+        location: '',
+        date: '',
+        contact: ''
+      });
+      setQuoteState(prev => ({ ...prev, category: null }));
+      setIsQuickMode(true);
+      setIsLoading(true);
+      setIsQuoteSuccess(false);
+      await delay(500);
+      setIsLoading(false);
+      if (mode === 'guided') {
+        changeView('quote_guided', '/orcamento/guiado');
+      } else {
+        changeView('quote', '/orcamento');
+      }
+      window.scrollTo(0, 0);
+    } finally {
+      isTransitioningRef.current = false;
     }
-    window.scrollTo(0, 0);
   };
 
   const handleSwitchToGuided = useCallback(() => {

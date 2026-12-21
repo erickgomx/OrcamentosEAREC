@@ -26,21 +26,19 @@ import AnimatedNumber from '../ui/AnimatedNumber';
 import { fadeInUp, staggerContainer, modalVariants, cardItemVariants } from '../../lib/animations';
 import { createPortal } from 'react-dom';
 
-const infoModalVariants = {
-    hidden: { opacity: 0, scale: 0.85, y: 30, filter: 'blur(12px)' },
+const infoModalVariants: Variants = {
+    hidden: { opacity: 0, scale: 0.92, y: 20 },
     visible: { 
         opacity: 1, 
         scale: 1, 
         y: 0, 
-        filter: 'blur(0px)',
-        transition: { type: "spring", stiffness: 300, damping: 24, mass: 0.8 } 
+        transition: { type: "spring", stiffness: 320, damping: 26, mass: 0.8 } 
     },
     exit: { 
         opacity: 0, 
-        scale: 0.9, 
-        y: 15, 
-        filter: 'blur(8px)',
-        transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] } 
+        scale: 0.94, 
+        y: 12, 
+        transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } 
     }
 };
 
@@ -51,14 +49,14 @@ interface UpsellListProps {
   handleServiceSelect: (serviceId: string, selectionMode?: 'duration' | 'quantity') => void;
   clientData: any;
   viewMode: 'categories' | 'services' | 'config';
-  hours: number; setHours: (n: number) => void;
-  qty: number; setQty: (n: number) => void;
-  videoQty: number; setVideoQty: (n: number) => void;
-  droneQty: number; setDroneQty: (n: number) => void;
-  camCapHours?: number; setCamCapHours?: (n: number) => void;
-  mobileCapHours?: number; setMobileCapHours?: (n: number) => void;
-  edit30sQty?: number; setEdit30sQty?: (n: number) => void;
-  edit1minQty?: number; setEdit1minQty?: (n: number) => void;
+  hours: number; setHours: (n: React.SetStateAction<number>) => void;
+  qty: number; setQty: (n: React.SetStateAction<number>) => void;
+  videoQty: number; setVideoQty: (n: React.SetStateAction<number>) => void;
+  droneQty: number; setDroneQty: (n: React.SetStateAction<number>) => void;
+  camCapHours?: number; setCamCapHours?: (n: React.SetStateAction<number>) => void;
+  mobileCapHours?: number; setMobileCapHours?: (n: React.SetStateAction<number>) => void;
+  edit30sQty?: number; setEdit30sQty?: (n: React.SetStateAction<number>) => void;
+  edit1minQty?: number; setEdit1minQty?: (n: React.SetStateAction<number>) => void;
   projectType?: 'commercial' | 'personal'; setProjectType?: (m: 'commercial' | 'personal') => void;
   addDrone: boolean; setAddDrone: (b: boolean) => void;
   addRealTime: boolean; setAddRealTime: (b: boolean) => void;
@@ -103,18 +101,11 @@ const CategoryCard = ({ active, onClick, icon: Icon, label, desc, index = 0 }: a
             )}>
                 {label}
             </p>
-            <AnimatePresence mode="wait">
-                {active && (
-                    <motion.p 
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="text-[11px] sm:text-xs text-neutral-400 font-normal leading-snug mt-1"
-                    >
-                        {desc}
-                    </motion.p>
-                )}
-            </AnimatePresence>
+            {active && (
+                <p className="text-[11px] sm:text-xs text-neutral-400 font-normal leading-snug mt-1">
+                    {desc}
+                </p>
+            )}
         </div>
     </motion.div>
 );
@@ -481,14 +472,13 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                 >
                     <div className="absolute top-0 left-1/4 right-1/4 h-px bg-gradient-to-r from-transparent via-[#DC2626]/60 to-transparent" />
 
-                    <AnimatePresence mode="wait">
+                    <div className="w-full">
                     {category === 'video_production' ? (
                         <motion.div 
                             key="video_prod_details"
-                            initial={{ opacity: 0, y: 8 }}
+                            initial={{ opacity: 0, y: 6 }}
                             animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -8 }}
-                            transition={{ duration: 0.25 }}
+                            transition={{ duration: 0.2 }}
                             className="flex flex-col items-center text-center space-y-2 max-w-2xl mx-auto"
                         >
                             <div className="flex items-center gap-2">
@@ -504,10 +494,9 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                     ) : serviceId && (AppConfig.PRICING_TABLE as any)[category]?.[serviceId] ? (
                         <motion.div 
                             key={serviceId}
-                            initial={{ opacity: 0, y: 8 }}
+                            initial={{ opacity: 0, y: 6 }}
                             animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -8 }}
-                            transition={{ duration: 0.25 }}
+                            transition={{ duration: 0.2 }}
                             className="flex flex-col items-center text-center space-y-2 max-w-3xl mx-auto"
                         >
                             <div className="flex items-center gap-2">
@@ -532,7 +521,6 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                             key="empty_selection"
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
                             className="py-1"
                         >
                             <p className="text-xs sm:text-sm text-stone-500 dark:text-neutral-400">
@@ -540,7 +528,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                             </p>
                         </motion.div>
                     )}
-                    </AnimatePresence>
+                    </div>
                 </div>
             )}
         </div>
@@ -551,7 +539,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
         <div className="space-y-8 animate-in fade-in slide-in-from-right-8 duration-500 flex flex-col items-center pb-6 sm:pb-8">
             
             {/* 1. QUANTITY / DURATION CONTROLS */}
-            <AnimatePresence mode="wait">
+            <>
                 {category === 'video_production' && (
                     <motion.div 
                         key="video-prod-config"
@@ -694,8 +682,8 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                 }
             </p>
 
-            <div className="flex items-center justify-between w-full gap-8 px-4">
-                <ControlBtn onClick={() => setHours(Math.max(baseHours, hours - 1))} icon={Minus} />
+                        <div className="flex items-center justify-between w-full gap-8 px-4">
+                            <ControlBtn onClick={() => setHours(prev => Math.max(baseHours, prev - 1))} icon={Minus} />
                 <div className="text-center">
                     <span className="block text-6xl font-price font-bold text-stone-900 dark:text-white tracking-tighter mb-1 drop-shadow-sm dark:drop-shadow-lg">
                         <AnimatedNumber value={hours} />
@@ -713,7 +701,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                 </div>
                 <div className="flex flex-col items-center gap-2 group relative">
                     <PriceTooltip value={getIncrementPrice('hour')} />
-                    <ControlBtn onClick={() => setHours(hours + 1)} icon={Plus} active />
+                    <ControlBtn onClick={() => setHours(prev => prev + 1)} icon={Plus} active />
                 </div>
             </div>
         </motion.div>
@@ -737,7 +725,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                             </div>
 
                             <div className="flex items-center justify-between w-full gap-8 px-4">
-                                <ControlBtn onClick={() => setQty(Math.max(10, qty - 1))} icon={Minus} />
+                                <ControlBtn onClick={() => setQty(prev => Math.max(10, prev - 1))} icon={Minus} />
                                 <div className="text-center">
                                     <span className="block text-4xl font-price font-bold text-stone-900 dark:text-white tracking-tighter mb-1 drop-shadow-sm dark:drop-shadow-lg">
                                         <AnimatedNumber value={qty} />
@@ -745,7 +733,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                                 </div>
                                 <div className="flex flex-col items-center gap-2 group relative">
                                     <PriceTooltip value={getIncrementPrice('combo_photo')} />
-                                    <ControlBtn onClick={() => setQty(qty + 1)} icon={Plus} active />
+                                    <ControlBtn onClick={() => setQty(prev => prev + 1)} icon={Plus} active />
                                 </div>
                             </div>
                         </div>
@@ -783,7 +771,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                             </div>
 
                             <div className="flex items-center justify-between w-full gap-8 px-4">
-                                <ControlBtn onClick={() => setVideoQty(Math.max(1, videoQty - 1))} icon={Minus} />
+                                <ControlBtn onClick={() => setVideoQty(prev => Math.max(1, prev - 1))} icon={Minus} />
                                 <div className="text-center">
                                     <span className="block text-4xl font-price font-bold text-stone-900 dark:text-white tracking-tighter mb-1 drop-shadow-sm dark:drop-shadow-lg">
                                         <AnimatedNumber value={videoQty} />
@@ -791,7 +779,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                                 </div>
                                 <div className="flex flex-col items-center gap-2 group relative">
                                     <PriceTooltip value={getIncrementPrice('combo_video')} />
-                                    <ControlBtn onClick={() => setVideoQty(videoQty + 1)} icon={Plus} active />
+                                    <ControlBtn onClick={() => setVideoQty(prev => prev + 1)} icon={Plus} active />
                                 </div>
                             </div>
                         </div>
@@ -868,7 +856,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                         )}
 
                         <div className="flex items-center justify-between w-full gap-8 px-4">
-                            <ControlBtn onClick={() => setQty(Math.max(minQty, qty - 1))} icon={Minus} />
+                            <ControlBtn onClick={() => setQty(prev => Math.max(minQty, prev - 1))} icon={Minus} />
                             <div className="text-center">
                                 <span className="block text-6xl font-price font-bold text-stone-900 dark:text-white tracking-tighter mb-2 drop-shadow-sm dark:drop-shadow-lg">
                                     <AnimatedNumber value={qty} />
@@ -879,12 +867,12 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                             </div>
                             <div className="flex flex-col items-center gap-2 group relative">
                                 <PriceTooltip value={getIncrementPrice('qty')} />
-                                <ControlBtn onClick={() => setQty(qty + 1)} icon={Plus} active />
+                                <ControlBtn onClick={() => setQty(prev => prev + 1)} icon={Plus} active />
                             </div>
                         </div>
                     </motion.div>
                 )}
-            </AnimatePresence>
+            </>
 
             {/* SELETOR DE PLANO E LOCAL PARA MÊSVERSÁRIO */}
             {isMesversario && (
@@ -1030,7 +1018,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                                 </span>
                                 
                                 <div className="flex items-center justify-between w-full max-w-xs px-2">
-                                    <ControlBtn onClick={() => setVideoQty?.(Math.max(0, (videoQty || 0) - 1))} icon={Minus} />
+                                    <ControlBtn onClick={() => setVideoQty?.(prev => Math.max(0, prev - 1))} icon={Minus} />
                                     <div className="text-center">
                                         <span className="font-price font-bold text-stone-900 dark:text-white text-xl block leading-none">
                                             {videoQty || 0}
@@ -1039,7 +1027,7 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                                             {(videoQty || 0) === 0 ? "Nenhum extra (1 incluso)" : `${videoQty} extra(s) (+ ${videoQty} vídeo${videoQty > 1 ? 's' : ''})`}
                                         </span>
                                     </div>
-                                    <ControlBtn onClick={() => setVideoQty?.((videoQty || 0) + 1)} icon={Plus} active />
+                                    <ControlBtn onClick={() => setVideoQty?.(prev => prev + 1)} icon={Plus} active />
                                 </div>
                             </div>
                         </>
@@ -1124,9 +1112,9 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
                                         Quantidade de vídeos:
                                     </span>
                                     <div className="flex items-center gap-3">
-                                        <ControlBtn onClick={() => setVideoQty?.(Math.max(1, videoQty - 1))} icon={Minus} />
+                                        <ControlBtn onClick={() => setVideoQty?.(prev => Math.max(1, prev - 1))} icon={Minus} />
                                         <span className="font-price font-bold text-stone-900 dark:text-white text-lg w-6 text-center">{videoQty}</span>
-                                        <ControlBtn onClick={() => setVideoQty?.(videoQty + 1)} icon={Plus} active />
+                                        <ControlBtn onClick={() => setVideoQty?.(prev => prev + 1)} icon={Plus} active />
                                     </div>
                                 </div>
                             )}
@@ -1338,11 +1326,11 @@ const UpsellList: React.FC<UpsellListProps> = (props) => {
             <div className="fixed inset-0 z-[9999] flex items-center justify-center p-6">
                <motion.div 
                   key="backdrop"
-                  initial={{ opacity: 0, backdropFilter: 'blur(0px)' }} 
-                  animate={{ opacity: 1, backdropFilter: 'blur(16px)' }} 
-                  exit={{ opacity: 0, backdropFilter: 'blur(0px)' }}
-                  transition={{ duration: 0.4, ease: "easeOut" }}
-                  className="absolute inset-0 bg-black/60"
+                  initial={{ opacity: 0 }} 
+                  animate={{ opacity: 1 }} 
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className="absolute inset-0 bg-black/60 backdrop-blur-md"
                   onClick={() => setInfoData(null)}
                />
                <motion.div 
@@ -1455,12 +1443,12 @@ const ProductionControlItem = ({ icon: Icon, title, desc, value, setter, min, st
                     </button>
                 ) : (
                     <div className="flex items-center justify-between w-full bg-white dark:bg-black/40 rounded-2xl p-1.5 border border-stone-200 dark:border-white/10 shadow-sm">
-                        <ControlBtn onClick={() => setter?.(value > min ? value - step : 0)} icon={Minus} />
+                        <ControlBtn onClick={() => setter?.((prev: number) => prev > min ? prev - step : 0)} icon={Minus} />
                         <div className="text-center flex-1 px-1">
                             <span className="text-xl sm:text-2xl font-bold font-price text-stone-900 dark:text-white leading-none"><AnimatedNumber value={value} /></span>
                             <span className="block text-[10px] sm:text-xs text-stone-500 dark:text-neutral-400 uppercase font-semibold mt-0.5 tracking-wider truncate max-w-full">{unitLabel}</span>
                         </div>
-                        <ControlBtn onClick={() => setter?.(value + step)} icon={Plus} active />
+                        <ControlBtn onClick={() => setter?.((prev: number) => prev + step)} icon={Plus} active />
                     </div>
                 )}
             </div>
@@ -1537,19 +1525,11 @@ const ServiceCard = ({ active, onClick, onInfo, icon: Icon, title, price, compos
                 </h4>
                 
                 {/* DESCRIÇÃO BREVE (COMPOSIÇÃO) - SÓ APARECE QUANDO ATIVO */}
-                <AnimatePresence mode="wait">
-                    {active && composition && (
-                        <motion.p
-                            initial={{ opacity: 0, height: 0, filter: 'blur(4px)' }}
-                            animate={{ opacity: 1, height: "auto", filter: 'blur(0px)' }}
-                            exit={{ opacity: 0, height: 0, filter: 'blur(4px)' }}
-                            transition={{ duration: 0.3 }}
-                            className="text-[11px] sm:text-xs md:text-sm text-brand-DEFAULT font-medium leading-normal pt-1"
-                        >
-                            {composition}
-                        </motion.p>
-                    )}
-                </AnimatePresence>
+                {active && composition && (
+                    <p className="text-[11px] sm:text-xs md:text-sm text-brand-DEFAULT font-medium leading-normal pt-1">
+                        {composition}
+                    </p>
+                )}
 
                 {/* Conteúdo Extra (Ex: Seletor Mobile vs Câmera quando ativo) */}
                 {active && extraContent && (

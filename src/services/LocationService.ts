@@ -28,7 +28,7 @@ export class LocationService {
   /**
    * Calcula a distância de condução estimada (com fator de tortuosidade)
    */
-  static async calculateDistance(destination: string): Promise<number> {
+  static async calculateDistance(destination: string, signal?: AbortSignal): Promise<number> {
     const cleanDest = destination.trim();
     if (!cleanDest || cleanDest.length < 3) return 0;
 
@@ -40,7 +40,7 @@ export class LocationService {
     try {
         const query = normalizedKey.includes('brasil') ? cleanDest : `${cleanDest}, Brasil`;
         
-        const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
+        const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`, { signal });
         
         if (!response.ok) return 0;
         
@@ -65,7 +65,8 @@ export class LocationService {
             this.cache.set(normalizedKey, finalDistance);
             return finalDistance;
         }
-    } catch (error) {
+    } catch (error: any) {
+        if (error?.name === 'AbortError') return 0;
         console.error("LocationService Error:", error);
         return 0; 
     }

@@ -6,7 +6,7 @@
 // SummaryView e SuccessView.
 // ============================================================================
 
-import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
@@ -104,19 +104,26 @@ const GuidedQuoteView: React.FC<GuidedQuoteViewProps> = ({
   const [isNameModalOpen, setIsNameModalOpen] = useState(false);
   const [tempName, setTempName] = useState('');
 
+  const lastNavTimeRef = useRef(0);
   const currentStep = history[history.length - 1];
   const stepMeta = getStepTitle(currentStep, quoteState);
 
   const pushStep = useCallback((next: GuidedStepId) => {
+    const now = Date.now();
+    if (now - lastNavTimeRef.current < 180) return;
+    lastNavTimeRef.current = now;
     setDirection(1);
-    setHistory((prev) => [...prev, next]);
+    setHistory((prev) => (prev[prev.length - 1] === next ? prev : [...prev, next]));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const popStep = useCallback(() => {
+    const now = Date.now();
+    if (now - lastNavTimeRef.current < 180) return;
+    lastNavTimeRef.current = now;
     if (history.length > 1) {
       setDirection(-1);
-      setHistory((prev) => prev.slice(0, -1));
+      setHistory((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       onBack();
@@ -126,9 +133,10 @@ const GuidedQuoteView: React.FC<GuidedQuoteViewProps> = ({
   // Distância em tempo real
   useEffect(() => {
     let isMounted = true;
+    const controller = new AbortController();
     const updateDistance = async () => {
       if (clientData.location && clientData.location.length > 3) {
-        const dist = await LocationService.calculateDistance(clientData.location);
+        const dist = await LocationService.calculateDistance(clientData.location, controller.signal);
         if (isMounted) setDistance(dist);
       } else if (isMounted) {
         setDistance(0);
@@ -137,6 +145,7 @@ const GuidedQuoteView: React.FC<GuidedQuoteViewProps> = ({
     updateDistance();
     return () => {
       isMounted = false;
+      controller.abort();
     };
   }, [clientData.location]);
 
@@ -1207,19 +1216,16 @@ const GuidedQuoteView: React.FC<GuidedQuoteViewProps> = ({
 
       {/* Pergunta atual (sempre limpa e centralizada) */}
       <div className={cn('flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-6 flex flex-col items-center', showFooter ? 'pb-36' : 'pb-16')}>
-        <AnimatePresence initial={false} custom={direction} mode="wait">
           <motion.div
             key={currentStep}
             custom={direction}
             variants={wizardStepVariants}
             initial="enter"
             animate="center"
-            exit="exit"
             className="w-full flex flex-col items-center"
           >
             {renderStepContent()}
           </motion.div>
-        </AnimatePresence>
       </div>
 
       {/* Preço em tempo real no rodapé quando o serviço já está escolhido */}
