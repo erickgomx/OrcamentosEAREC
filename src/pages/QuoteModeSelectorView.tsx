@@ -24,9 +24,14 @@ const QuoteModeSelectorView: React.FC<QuoteModeSelectorViewProps> = ({
 }) => {
   return (
     <div className="w-full min-h-[100dvh] flex flex-col items-center justify-center relative overflow-hidden px-4 md:px-6">
-      {/* Iluminação ambiente sutil (igual à IntroView) */}
-      <div className="absolute top-1/4 -left-32 w-[500px] h-[500px] bg-brand-DEFAULT/5 dark:bg-red-950/20 blur-[140px] rounded-full pointer-events-none dark:mix-blend-screen" />
-      <div className="absolute bottom-1/4 -right-32 w-[500px] h-[500px] bg-amber-500/5 dark:bg-neutral-800/25 blur-[160px] rounded-full pointer-events-none dark:mix-blend-screen" />
+      {/* Iluminação ambiente sutil sem blur gigante / mix-blend no mobile */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(circle at 12% 28%, rgba(220,38,38,0.10) 0%, transparent 45%), radial-gradient(circle at 88% 76%, rgba(245,158,11,0.06) 0%, transparent 45%)',
+        }}
+      />
 
       {/* Botão Voltar */}
       <button
@@ -47,10 +52,7 @@ const QuoteModeSelectorView: React.FC<QuoteModeSelectorViewProps> = ({
       >
         {/* Logo */}
         <motion.div variants={organicItemVariants} className="flex justify-center mb-8 md:mb-10">
-          <div className="relative">
-            <div className="absolute inset-0 bg-brand-DEFAULT/10 blur-2xl rounded-full scale-110 pointer-events-none" />
-            <Logo className="w-56 sm:w-64 md:w-72 relative z-10" />
-          </div>
+          <Logo className="w-56 sm:w-64 md:w-72 relative z-10" />
         </motion.div>
 
         <div className="flex flex-col gap-6 p-1">

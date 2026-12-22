@@ -188,44 +188,36 @@ const BackgroundFilmStrips: React.FC = () => {
   const { isDark } = useTheme();
 
   return (
-    <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden h-screen w-screen bg-white dark:bg-[#080808] transition-colors duration-500">
+    <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden h-screen w-screen bg-white dark:bg-[#080808] transition-colors duration-300">
       
-      {/* Luzes Volumétricas de Fundo */}
-      <div className="absolute top-[-20%] left-[10%] w-[800px] h-[800px] bg-stone-200/40 dark:bg-slate-800/20 blur-[150px] rounded-full opacity-50 dark:opacity-40 dark:mix-blend-screen" />
-      <div className="absolute bottom-[-10%] right-[10%] w-[800px] h-[800px] bg-red-500/[0.03] dark:bg-neutral-800/30 blur-[180px] rounded-full opacity-50 dark:opacity-30 dark:mix-blend-screen" />
+      {/* Luzes Volumétricas de Fundo (radial-gradient puro em vez de blur-[180px] + mix-blend-screen para não travar GPUs mobile) */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background: isDark
+            ? 'radial-gradient(circle at 18% 12%, rgba(30,41,59,0.28) 0%, transparent 45%), radial-gradient(circle at 82% 88%, rgba(220,38,38,0.09) 0%, transparent 45%)'
+            : 'radial-gradient(circle at 18% 12%, rgba(231,229,228,0.55) 0%, transparent 45%), radial-gradient(circle at 82% 88%, rgba(220,38,38,0.05) 0%, transparent 45%)',
+        }}
+      />
 
-      {/* 
-          RODA ESQUERDA 
-          - Wrapper 1: Posicionamento e Escala (Tailwind) — sem opacity < 1 no pai para preservar transform-style: preserve-3d!
-          - Wrapper 2: Rotação 3D (Inline Style) - Isso previne conflito de transforms
-          
-          UPDATE: Scale massivo para 0.85 (Mobile) / 1.0 (Tablet)
-          UPDATE: Position ajustado para -80px para mostrar mais as rodas (Menos escondidas)
-      */}
-      <div className="fixed top-1/2 -translate-y-1/2 -left-[80px] md:-left-[150px] lg:left-[0%] scale-[0.85] md:scale-[1.0] lg:scale-[1.1] transition-all duration-1000 origin-left">
-          <div style={{ transform: 'rotateY(25deg) rotateZ(-8deg)' }}>
-             <FilmWheel3D speed={80} direction="normal" isDark={isDark} />
-          </div>
-      </div>
+      {/* Rodas 3D apenas em telas médias/grandes — no mobile o compositor trava ao remontar 36 SVGs 3D */}
+      <div className="hidden md:block">
+        <div className="fixed top-1/2 -translate-y-1/2 -left-[150px] lg:left-[0%] scale-[1.0] lg:scale-[1.1] origin-left">
+            <div style={{ transform: 'rotateY(25deg) rotateZ(-8deg)' }}>
+               <FilmWheel3D speed={80} direction="normal" isDark={isDark} />
+            </div>
+        </div>
 
-      {/* 
-          RODA DIREITA
-          Simétrico à esquerda.
-      */}
-      <div className="fixed top-1/2 -translate-y-1/2 -right-[80px] md:-right-[150px] lg:right-[0%] scale-[0.85] md:scale-[1.05] lg:scale-[1.15] transition-all duration-1000 origin-right">
-          <div style={{ transform: 'rotateY(-25deg) rotateZ(5deg)' }}>
-             <FilmWheel3D speed={100} direction="reverse" isDark={isDark} />
-          </div>
+        <div className="fixed top-1/2 -translate-y-1/2 -right-[150px] lg:right-[0%] scale-[1.05] lg:scale-[1.15] origin-right">
+            <div style={{ transform: 'rotateY(-25deg) rotateZ(5deg)' }}>
+               <FilmWheel3D speed={100} direction="reverse" isDark={isDark} />
+            </div>
+        </div>
       </div>
 
       {/* Máscaras de Gradiente (Vignette) para suavizar apenas as extremidades das rodas */}
-      <div className="absolute inset-0 bg-gradient-to-b from-white/65 dark:from-black/60 via-transparent to-white/65 dark:to-black/60 pointer-events-none z-10 transition-colors duration-500" />
-      <div className="absolute inset-0 bg-gradient-to-r from-white/35 dark:from-black/40 via-transparent to-white/35 dark:to-black/40 pointer-events-none z-10 transition-colors duration-500" />
-
-      {/* Noise Texture */}
-      <div className="absolute inset-0 opacity-[0.02] dark:opacity-[0.07] pointer-events-none mix-blend-overlay z-20" 
-           style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }} 
-      />
+      <div className="hidden md:block absolute inset-0 bg-gradient-to-b from-white/65 dark:from-black/60 via-transparent to-white/65 dark:to-black/60 pointer-events-none z-10" />
+      <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-white/35 dark:from-black/40 via-transparent to-white/35 dark:to-black/40 pointer-events-none z-10" />
     </div>
   );
 };

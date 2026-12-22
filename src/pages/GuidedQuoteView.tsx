@@ -438,7 +438,7 @@ const GuidedQuoteView: React.FC<GuidedQuoteViewProps> = ({
   const category = getCategory(activeCategory);
 
   // ------------------------------------------------------------------ NAVEGAÇÃO & HISTÓRICO
-  const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  const scrollTop = () => window.scrollTo(0, 0);
 
   const writeHistory = useCallback(
     (mode: 'push' | 'replace', nextStack: Screen[], nextCat: MenuCategoryId | null, nextItem: string | null) => {
@@ -1622,7 +1622,7 @@ const GuidedQuoteView: React.FC<GuidedQuoteViewProps> = ({
 
       {/* Cabeçalho */}
       <header className="pt-14 sm:pt-6 md:pt-7 px-4 md:px-6 w-full max-w-5xl mx-auto flex flex-col items-center relative z-20">
-        <button type="button" onClick={() => (onNavigateHome ? onNavigateHome() : onBack())} className="cursor-pointer mb-5" aria-label="Ir para o início">
+        <button type="button" onClick={() => (onNavigateHome ? onNavigateHome() : onBack())} className="cursor-pointer mb-5 outline-none focus:outline-none" aria-label="Ir para o início">
           <Logo className="w-32 sm:w-40 opacity-90" />
         </button>
 
