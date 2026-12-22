@@ -43,16 +43,17 @@ const infoModalVariants: Variants = {
 };
 
 interface UpsellListProps {
-  category: string;
+  category: string | null;
   setCategory: (c: any) => void;
   serviceId: string;
+  setServiceId?: (s: any) => void;
   handleServiceSelect: (serviceId: string, selectionMode?: 'duration' | 'quantity') => void;
   clientData: any;
   viewMode: 'categories' | 'services' | 'config';
   hours: number; setHours: (n: React.SetStateAction<number>) => void;
   qty: number; setQty: (n: React.SetStateAction<number>) => void;
   videoQty: number; setVideoQty: (n: React.SetStateAction<number>) => void;
-  droneQty: number; setDroneQty: (n: React.SetStateAction<number>) => void;
+  droneQty?: number; setDroneQty: (n: React.SetStateAction<number>) => void;
   camCapHours?: number; setCamCapHours?: (n: React.SetStateAction<number>) => void;
   mobileCapHours?: number; setMobileCapHours?: (n: React.SetStateAction<number>) => void;
   edit30sQty?: number; setEdit30sQty?: (n: React.SetStateAction<number>) => void;

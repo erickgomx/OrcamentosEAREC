@@ -12,16 +12,17 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, MousePointerClick, SlidersHorizontal, MessageCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MousePointerClick, SlidersHorizontal, MessageCircle } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Logo from '../components/ui/Logo';
 import { fadeInUp, staggerContainer } from '../lib/animations';
 
 interface ConfirmationViewProps {
   onContinue: () => void;
+  onBack?: () => void;
 }
 
-const ConfirmationView: React.FC<ConfirmationViewProps> = ({ onContinue }) => {
+const ConfirmationView: React.FC<ConfirmationViewProps> = ({ onContinue, onBack }) => {
   // Estado local para avançar os 3 passos da timeline
   const [step, setStep] = useState(1);
 
@@ -35,6 +36,17 @@ const ConfirmationView: React.FC<ConfirmationViewProps> = ({ onContinue }) => {
 
   return (
     <div className="w-full min-h-[100dvh] flex flex-col items-center justify-center relative overflow-x-hidden overflow-y-auto px-6 py-12 bg-[#F7F7F5] dark:bg-[#080808] transition-colors duration-300">
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="fixed top-3 left-3 sm:top-5 sm:left-6 md:top-6 md:left-8 z-[60] p-2.5 rounded-full bg-white/90 dark:bg-white/[0.05] border border-stone-200/90 dark:border-white/[0.08] hover:bg-stone-50 dark:hover:bg-white/10 text-stone-700 dark:text-neutral-300 hover:text-stone-950 dark:hover:text-white transition-all flex items-center gap-1.5 shadow-sm dark:shadow-none backdrop-blur-md cursor-pointer"
+          title="Voltar"
+          aria-label="Voltar"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+      )}
       
       {/* Container Principal */}
       <motion.div 

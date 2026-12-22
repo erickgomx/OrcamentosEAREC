@@ -10,17 +10,17 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, Suspense } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Compass, SlidersHorizontal } from 'lucide-react';
-import ConfirmationView from './pages/ConfirmationView';
+import IntroView from './pages/IntroView';
 import Loading from './components/ui/Loading';
 import Logo from './components/ui/Logo';
 import BackgroundFilmStrips from './components/ui/BackgroundFilmStrips';
 import ThemeToggle from './components/ui/ThemeToggle';
 
+const ConfirmationView = React.lazy(() => import('./pages/ConfirmationView'));
 const QuoteView = React.lazy(() => import('./pages/QuoteView'));
 const GuidedQuoteView = React.lazy(() => import('./pages/GuidedQuoteView'));
 const QuoteModeSelectorView = React.lazy(() => import('./pages/QuoteModeSelectorView'));
 const WelcomeView = React.lazy(() => import('./pages/WelcomeView'));
-const IntroView = React.lazy(() => import('./pages/IntroView'));
 const PortfolioView = React.lazy(() => import('./pages/PortfolioView'));
 const ProdutoraView = React.lazy(() => import('./produtora/ProdutoraApp'));
 
@@ -75,6 +75,13 @@ const resolveViewFromLocation = (): ViewState => {
     return 'quote_mode';
   }
   if (
+    p === '/orcamento/como-funciona' ||
+    p === '/orçamento/como-funciona' ||
+    p === '/como-funciona'
+  ) {
+    return 'confirmation';
+  }
+  if (
     p === '/orcamento' ||
     p === '/orçamento' ||
     p === '/orcamentos' ||
@@ -87,13 +94,10 @@ const resolveViewFromLocation = (): ViewState => {
   ) {
     return 'quote';
   }
-  if (p === '/inicio' || p === '/início' || p === '/home') {
-    return 'intro';
-  }
   if (p === '/welcome' || p === '/cadastro') {
     return 'welcome';
   }
-  return 'confirmation';
+  return 'intro';
 };
 
 const App: React.FC = () => {
@@ -111,6 +115,7 @@ const App: React.FC = () => {
   const isTransitioningRef = useRef(false);
   const [config, setConfig] = useState<QuoteData>(mockQuote);
   const [isQuoteSuccess, setIsQuoteSuccess] = useState(false);
+  const [isQuoteInReview, setIsQuoteInReview] = useState(false);
 
   // Novo estado: Modo Rápido
   const [isQuickMode, setIsQuickMode] = useState(() => initialView === 'quote' || initialView === 'quote_guided');
@@ -175,7 +180,7 @@ const App: React.FC = () => {
   useEffect(() => {
     if (showSplash) return;
     const prefetch = () => {
-      import('./pages/IntroView');
+      import('./pages/ConfirmationView');
       import('./pages/WelcomeView');
       import('./pages/QuoteModeSelectorView');
       import('./pages/QuoteView');
@@ -246,6 +251,12 @@ const App: React.FC = () => {
     window.scrollTo(0, 0);
   };
 
+  const handleOpenFullOnboarding = () => {
+    setIsQuoteSuccess(false);
+    changeView('confirmation', '/orcamento/como-funciona');
+    window.scrollTo(0, 0);
+  };
+
   const handleQuickStart = async (mode: 'full' | 'guided' = 'full') => {
     if (isTransitioningRef.current) return;
     isTransitioningRef.current = true;
@@ -275,6 +286,7 @@ const App: React.FC = () => {
 
   const handleSwitchToGuided = useCallback(() => {
     setIsQuoteSuccess(false);
+    setIsQuoteInReview(false);
     setClientData((prev) => prev ?? EMPTY_CLIENT_DATA);
     setIsQuickMode(true);
     changeView('quote_guided', '/orcamento/guiado');
@@ -283,6 +295,7 @@ const App: React.FC = () => {
 
   const handleSwitchToFull = useCallback(() => {
     setIsQuoteSuccess(false);
+    setIsQuoteInReview(false);
     setClientData((prev) => prev ?? EMPTY_CLIENT_DATA);
     setIsQuickMode(true);
     changeView('quote', '/orcamento');
@@ -319,7 +332,7 @@ const App: React.FC = () => {
       {/* Controles flutuantes no topo direito: troca de tipo de orcamento + tema */}
       {!showSplash && (
         <div className="fixed top-3 right-3 sm:top-5 sm:right-6 md:top-6 md:right-8 z-[70] flex items-center gap-2">
-          {view === 'quote' && !isQuoteSuccess && (
+          {view === 'quote' && !isQuoteSuccess && !isQuoteInReview && (
             <button
               type="button"
               onClick={handleSwitchToGuided}
@@ -331,7 +344,7 @@ const App: React.FC = () => {
               <span className="hidden sm:inline">Modo guiado</span>
             </button>
           )}
-          {view === 'quote_guided' && !isQuoteSuccess && (
+          {view === 'quote_guided' && !isQuoteSuccess && !isQuoteInReview && (
             <button
               type="button"
               onClick={handleSwitchToFull}
@@ -391,18 +404,19 @@ const App: React.FC = () => {
         {isLoading && <Loading key="loader" />}
       </AnimatePresence>
 
-      <div className="relative z-10">
+      <div className="relative">
         {/* Renderiza o conteúdo apenas quando o Splash sai e não está carregando */}
         {!showSplash && !isLoading && (
           <Suspense fallback={<Loading />}>
-            {/* 1. TELA DE CONFIRMAÇÃO (INTERSTICIAL) */}
+            {/* 1. TELA "COMO FUNCIONA?" (ANTES DO ORÇAMENTO COMPLETO) */}
             {view === 'confirmation' && (
               <ConfirmationView
-                onContinue={() => changeView('intro', '/inicio')}
+                onContinue={() => handleQuickStart('full')}
+                onBack={() => changeView('quote_mode', '/orcamento/modo')}
               />
             )}
 
-            {/* 2. MENU PRINCIPAL (INTRO) */}
+            {/* 2. MENU PRINCIPAL (INTRO - RAIZ /) */}
             {view === 'intro' && (
               <IntroView
                 onContinue={() => {
@@ -418,7 +432,7 @@ const App: React.FC = () => {
             {view === 'quote_mode' && (
               <QuoteModeSelectorView
                 onSelectGuided={() => handleQuickStart('guided')}
-                onSelectFull={() => handleQuickStart('full')}
+                onSelectFull={handleOpenFullOnboarding}
                 onBack={() => changeView('intro', '/inicio')}
               />
             )}
@@ -452,6 +466,11 @@ const App: React.FC = () => {
                 quoteState={quoteState}
                 setQuoteState={setQuoteState}
                 onSuccess={() => setIsQuoteSuccess(true)}
+                onResetQuote={() => {
+                  setIsQuoteSuccess(false);
+                  setIsQuoteInReview(false);
+                }}
+                onReviewStateChange={setIsQuoteInReview}
                 isQuickMode={isQuickMode}
                 onRequestForm={handleRequestForm}
               />
@@ -469,6 +488,11 @@ const App: React.FC = () => {
                 quoteState={quoteState}
                 setQuoteState={setQuoteState}
                 onSuccess={() => setIsQuoteSuccess(true)}
+                onResetQuote={() => {
+                  setIsQuoteSuccess(false);
+                  setIsQuoteInReview(false);
+                }}
+                onReviewStateChange={setIsQuoteInReview}
                 isQuickMode={isQuickMode}
               />
             )}

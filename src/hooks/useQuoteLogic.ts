@@ -106,8 +106,12 @@ export const useQuoteLogic = ({
     return () => window.removeEventListener('popstate', handlePop);
   }, []);
 
-  // Controle de etapas do Wizard interno da cotação
-  const [currentStep, setCurrentStep] = useState(0);
+  // Controle de etapas do Wizard interno da cotação (restaura etapa se já houver pacote escolhido no modo Guiado)
+  const [currentStep, setCurrentStep] = useState(() => {
+    if (!quoteState.category) return 0;
+    if (quoteState.category === 'custom') return 1;
+    return 2;
+  });
   const [direction, setDirection] = useState(0);
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false);
   const lastNavTimeRef = useRef(0);
@@ -309,8 +313,10 @@ export const useQuoteLogic = ({
           // 1. Valida se o serviceId pertence à categoria ativa
           const table = AppConfig.PRICING_TABLE;
           const currentCategoryGroup = table[category as keyof typeof table];
-          // @ts-ignore
-          const isIdValid = currentCategoryGroup && Object.keys(currentCategoryGroup).some(key => key === prev.serviceId);
+          const isIdValid =
+            (category === 'video_production' && prev.serviceId === 'custom_bundle') ||
+            // @ts-ignore
+            Boolean(currentCategoryGroup && Object.keys(currentCategoryGroup).some(key => key === prev.serviceId));
 
           let effectiveServiceId = prev.serviceId;
           if (!isIdValid) {
@@ -494,7 +500,7 @@ export const useQuoteLogic = ({
       if (name.includes('horas extras')) actions.setHours(2); 
   };
 
-  const handleContactRequest = (type: 'custom_project' | 'commercial_custom') => {
+  const handleContactRequest = (type: 'custom_project' | 'commercial_custom' = 'custom_project') => {
       if (!clientData.name || clientData.name.trim() === '') {
           setPendingAction(type);
           setIsNameModalOpen(true);
@@ -598,7 +604,7 @@ export const useQuoteLogic = ({
            if (hours > baseHours) {
                metricLabel += ` (${baseHours}h base + ${hours - baseHours}h extras)`;
            }
-           if ((category === 'social' || category === 'wedding') && videoQty > 0) {
+           if (category === 'social' && videoQty > 0) {
                metricLabel += ` + ${videoQty} Vídeo${videoQty > 1 ? 's' : ''} (${quoteState.videoDevice === 'camera' ? 'Câmera' : 'Mobile'})`;
            }
        }

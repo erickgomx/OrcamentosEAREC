@@ -49,13 +49,19 @@ interface QuoteViewProps {
   onNavigateHome?: () => void;
   onSwitchToGuided?: () => void;
   onResetQuote?: () => void;
+  onReviewStateChange?: (inReview: boolean) => void;
 }
 
 const QuoteView: React.FC<QuoteViewProps> = (props) => {
   // Consome a máquina de estados desacoplada do useQuoteLogic
   const logic = useQuoteLogic(props);
   const { state, actions, computed } = logic;
-  const { quoteState, clientData, onNavigateHome } = props;
+  const { quoteState, clientData, onNavigateHome, onReviewStateChange } = props;
+
+  React.useEffect(() => {
+    onReviewStateChange?.(state.viewState !== 'config');
+    return () => onReviewStateChange?.(false);
+  }, [state.viewState, onReviewStateChange]);
   const travelCost = state.distance > 0 ? (state.distance * 2 * state.quoteData.pricePerKm) : 0;
 
   // Roteamento condicional de Telas (Passo 3: Sucesso / Conclusão)
@@ -80,6 +86,7 @@ const QuoteView: React.FC<QuoteViewProps> = (props) => {
                 videoQty: quoteState.videoQty,
                 commercialMode: state.commercialMode,
                 videoDevice: quoteState.videoDevice,
+                mesversarioPlan: quoteState.mesversarioPlan,
                 edit30sQty: quoteState.edit30sQty,
                 edit1minQty: quoteState.edit1minQty,
                 droneQty: quoteState.droneQty,

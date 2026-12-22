@@ -17,6 +17,7 @@
 //    um modal amigável surge antes do disparo solicitando seu nome.
 // ============================================================================
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, MessageCircle, ArrowRight, RefreshCcw, Sparkles, Send, User, X, QrCode } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -47,6 +48,7 @@ interface SuccessViewProps {
       videoQty: number;
       commercialMode?: 'on_location' | 'studio'; // Novo
       videoDevice?: 'mobile' | 'camera';
+      mesversarioPlan?: 'single' | 'annual';
       edit30sQty?: number;
       edit1minQty?: number;
       droneQty?: number;
@@ -139,6 +141,11 @@ Podemos agendar uma conversa?`;
                 if (extraPhotos > 0) escopo += ` + ${extraPhotos} Fotos Extras`;
                 if (extraVideos > 0) escopo += ` + ${extraVideos} Vídeos Extras`;
 
+            } else if (serviceId === 'mesversario') {
+                escopo = quoteDetails.mesversarioPlan === 'annual'
+                    ? 'Pacote Anual (10x de R$ 300/mês • 10 fotos/mês)'
+                    : 'Avulso (10 fotos digitais)';
+
             } else if (serviceId === 'edit_only') {
                 escopo = `${photoQty} Minuto(s) de Edição`;
 
@@ -189,6 +196,11 @@ Podemos agendar uma conversa?`;
             } else if (quoteDetails.occasion === 'commercial' && commercialMode === 'studio') {
                 tipoAmbiente = "Estúdio Controlado";
                 freightStatus = "Isento (Estúdio)";
+            } else if (serviceId === 'mesversario') {
+                escopo = quoteDetails.mesversarioPlan === 'annual'
+                    ? 'Pacote Anual (10x de R$ 300/mês • 10 fotos/mês)'
+                    : 'Avulso (10 fotos digitais)';
+
             } else if (serviceId === 'edit_only') {
                 tipoAmbiente = "Pós-Produção / Remoto";
                 freightStatus = "Isento (Online)";
@@ -428,114 +440,120 @@ Poderiam confirmar a reserva desta data?`;
             EAREC Audiovisual
         </p>
 
-        {/* MODAL QR CODE */}
-        <AnimatePresence>
-            {isQrModalOpen && (
-                <div className="fixed inset-0 z-[110] flex items-center justify-center p-6">
-                    <motion.div 
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="absolute inset-0 bg-stone-950/60 dark:bg-black/90 backdrop-blur-xl" 
-                        onClick={() => setIsQrModalOpen(false)}
-                    />
-                    <motion.div 
-                        variants={modalVariants}
-                        initial="hidden"
-                        animate="visible"
-                        exit="exit"
-                        className="bg-white dark:bg-neutral-900 border border-stone-200/90 dark:border-white/10 p-8 rounded-3xl w-full max-w-sm relative z-10 shadow-2xl flex flex-col items-center"
-                    >
-                        <button 
+        {/* MODAIS RENDERIZADOS NO BODY PARA COBRIR OS CONTROLES FLUTUANTES GLOBAIS */}
+        {typeof document !== 'undefined' && createPortal(
+          <>
+            {/* MODAL QR CODE */}
+            <AnimatePresence>
+                {isQrModalOpen && (
+                    <div className="fixed inset-0 z-[110] flex items-center justify-center p-6">
+                        <motion.div 
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            className="absolute inset-0 bg-stone-950/60 dark:bg-black/90 backdrop-blur-xl" 
                             onClick={() => setIsQrModalOpen(false)}
-                            className="absolute top-4 right-4 text-stone-500 hover:text-stone-900 dark:text-neutral-500 dark:hover:text-white bg-stone-100 dark:bg-white/5 hover:bg-stone-200 dark:hover:bg-white/10 rounded-full p-2 transition-all"
+                        />
+                        <motion.div 
+                            variants={modalVariants}
+                            initial="hidden"
+                            animate="visible"
+                            exit="exit"
+                            className="bg-white dark:bg-neutral-900 border border-stone-200/90 dark:border-white/10 p-8 rounded-3xl w-full max-w-sm relative z-10 shadow-2xl flex flex-col items-center"
                         >
-                            <X size={16} />
-                        </button>
-                        
-                        <div className="w-16 h-16 bg-brand-DEFAULT/10 rounded-2xl flex items-center justify-center mb-6 shadow-inner border border-brand-DEFAULT/20">
-                             <QrCode size={32} className="text-brand-DEFAULT" />
-                        </div>
-
-                        <h3 className="text-2xl font-serif text-stone-900 dark:text-white mb-2 text-center">Escaneie para Enviar</h3>
-                        <p className="text-stone-600 dark:text-neutral-400 text-sm mb-8 text-center leading-relaxed">
-                            Abra a câmera do seu celular e aponte para o código abaixo para enviar a mensagem via WhatsApp.
-                        </p>
-
-                        <div className="bg-white p-4 rounded-2xl mb-2 border border-stone-200/80 dark:border-transparent shadow-sm">
-                            <QRCodeSVG 
-                                value={generateWhatsappUrl(clientData.name || tempName)} 
-                                size={230}
-                                bgColor={"#ffffff"}
-                                fgColor={"#000000"}
-                                level={"M"}
-                                includeMargin={false}
-                            />
-                        </div>
-                    </motion.div>
-                </div>
-            )}
-        </AnimatePresence>
-
-        {/* MODAL DE CAPTURA DE NOME (FIM DO FLUXO) */}
-        <AnimatePresence>
-            {isNameModalOpen && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
-                    <motion.div 
-                        initial={{ opacity: 0 }} 
-                        animate={{ opacity: 1 }} 
-                        exit={{ opacity: 0 }}
-                        className="absolute inset-0 bg-stone-950/60 dark:bg-neutral-950/90 backdrop-blur-md"
-                        onClick={() => setIsNameModalOpen(false)}
-                    />
-                    
-                    <motion.div
-                        variants={modalVariants}
-                        initial="hidden"
-                        animate="visible"
-                        exit="exit"
-                        className="relative z-10 w-full max-w-sm bg-white dark:bg-neutral-900 border border-stone-200/90 dark:border-white/10 rounded-2xl p-6 shadow-2xl"
-                    >
-                         <button 
-                            onClick={() => setIsNameModalOpen(false)}
-                            className="absolute top-4 right-4 text-stone-400 hover:text-stone-900 dark:text-neutral-500 dark:hover:text-white transition-colors"
-                         >
-                            <X size={20} />
-                         </button>
-
-                         <div className="flex flex-col items-center text-center mb-6">
-                             <div className="p-3 bg-brand-DEFAULT/10 rounded-full text-brand-DEFAULT mb-4">
-                                 <User size={24} />
-                             </div>
-                             <h3 className="text-xl text-stone-900 dark:text-white font-serif mb-2">Identifique-se</h3>
-                             <p className="text-stone-600 dark:text-neutral-400 text-xs leading-relaxed">
-                                 Para finalizar e enviar a mensagem no WhatsApp, precisamos saber seu nome.
-                             </p>
-                         </div>
-
-                         <div className="space-y-4">
-                            <input 
-                                type="text"
-                                placeholder="Digite seu nome..."
-                                value={tempName}
-                                onChange={(e) => setTempName(e.target.value)}
-                                autoFocus
-                                className="w-full bg-stone-100 dark:bg-black/30 border border-stone-200/90 dark:border-white/10 rounded-xl px-4 py-3 text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-neutral-500 focus:border-brand-DEFAULT outline-none transition-colors"
-                                onKeyDown={(e) => e.key === 'Enter' && handleConfirmName()}
-                            />
-                            
-                            <Button 
-                                onClick={handleConfirmName} 
-                                disabled={tempName.trim().length < 2}
-                                className="w-full"
+                            <button 
+                                onClick={() => setIsQrModalOpen(false)}
+                                className="absolute top-4 right-4 text-stone-500 hover:text-stone-900 dark:text-neutral-500 dark:hover:text-white bg-stone-100 dark:bg-white/5 hover:bg-stone-200 dark:hover:bg-white/10 rounded-full p-2 transition-all"
                             >
-                                Continuar para WhatsApp
-                            </Button>
-                         </div>
-                    </motion.div>
-                </div>
-            )}
-        </AnimatePresence>
+                                <X size={16} />
+                            </button>
+                            
+                            <div className="w-16 h-16 bg-brand-DEFAULT/10 rounded-2xl flex items-center justify-center mb-6 shadow-inner border border-brand-DEFAULT/20">
+                                 <QrCode size={32} className="text-brand-DEFAULT" />
+                            </div>
+
+                            <h3 className="text-2xl font-serif text-stone-900 dark:text-white mb-2 text-center">Escaneie para Enviar</h3>
+                            <p className="text-stone-600 dark:text-neutral-400 text-sm mb-8 text-center leading-relaxed">
+                                Abra a câmera do seu celular e aponte para o código abaixo para enviar a mensagem via WhatsApp.
+                            </p>
+
+                            <div className="bg-white p-4 rounded-2xl mb-2 border border-stone-200/80 dark:border-transparent shadow-sm">
+                                <QRCodeSVG 
+                                    value={generateWhatsappUrl(clientData.name || tempName)} 
+                                    size={230}
+                                    bgColor={"#ffffff"}
+                                    fgColor={"#000000"}
+                                    level={"M"}
+                                    includeMargin={false}
+                                />
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            {/* MODAL DE CAPTURA DE NOME (FIM DO FLUXO) */}
+            <AnimatePresence>
+                {isNameModalOpen && (
+                    <div className="fixed inset-0 z-[115] flex items-center justify-center p-6">
+                        <motion.div 
+                            initial={{ opacity: 0 }} 
+                            animate={{ opacity: 1 }} 
+                            exit={{ opacity: 0 }}
+                            className="absolute inset-0 bg-stone-950/60 dark:bg-neutral-950/90 backdrop-blur-md"
+                            onClick={() => setIsNameModalOpen(false)}
+                        />
+                        
+                        <motion.div
+                            variants={modalVariants}
+                            initial="hidden"
+                            animate="visible"
+                            exit="exit"
+                            className="relative z-10 w-full max-w-sm bg-white dark:bg-neutral-900 border border-stone-200/90 dark:border-white/10 rounded-2xl p-6 shadow-2xl"
+                        >
+                             <button 
+                                onClick={() => setIsNameModalOpen(false)}
+                                className="absolute top-4 right-4 text-stone-400 hover:text-stone-900 dark:text-neutral-500 dark:hover:text-white transition-colors"
+                             >
+                                <X size={20} />
+                             </button>
+
+                             <div className="flex flex-col items-center text-center mb-6">
+                                 <div className="p-3 bg-brand-DEFAULT/10 rounded-full text-brand-DEFAULT mb-4">
+                                     <User size={24} />
+                                 </div>
+                                 <h3 className="text-xl text-stone-900 dark:text-white font-serif mb-2">Identifique-se</h3>
+                                 <p className="text-stone-600 dark:text-neutral-400 text-xs leading-relaxed">
+                                     Para finalizar e enviar a mensagem no WhatsApp, precisamos saber seu nome.
+                                 </p>
+                             </div>
+
+                             <div className="space-y-4">
+                                <input 
+                                    type="text"
+                                    placeholder="Digite seu nome..."
+                                    value={tempName}
+                                    onChange={(e) => setTempName(e.target.value)}
+                                    autoFocus
+                                    className="w-full bg-stone-100 dark:bg-black/30 border border-stone-200/90 dark:border-white/10 rounded-xl px-4 py-3 text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-neutral-500 focus:border-brand-DEFAULT outline-none transition-colors"
+                                    onKeyDown={(e) => e.key === 'Enter' && handleConfirmName()}
+                                />
+                                
+                                <Button 
+                                    onClick={handleConfirmName} 
+                                    disabled={tempName.trim().length < 2}
+                                    className="w-full"
+                                >
+                                    Continuar para WhatsApp
+                                </Button>
+                             </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+          </>,
+          document.body
+        )}
 
       </motion.div>
     </div>

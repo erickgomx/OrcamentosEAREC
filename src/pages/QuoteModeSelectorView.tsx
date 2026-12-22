@@ -71,23 +71,31 @@ const QuoteModeSelectorView: React.FC<QuoteModeSelectorViewProps> = ({
             <motion.button
               type="button"
               onClick={onSelectGuided}
-              className="w-full h-full cursor-pointer group rounded-2xl overflow-hidden transition-all duration-300 border border-stone-200/90 dark:border-white/[0.08] hover:border-brand-DEFAULT/55 dark:hover:border-brand-DEFAULT/55 bg-white/95 dark:bg-[#121212]/85 hover:bg-white dark:hover:bg-[#181818]/90 shadow-[0_10px_30px_-5px_rgba(0,0,0,0.06)] hover:shadow-[0_12px_35px_-5px_rgba(220,38,38,0.2)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.6)] dark:hover:shadow-[0_0_30px_rgba(220,38,38,0.25)] backdrop-blur-xl p-5 sm:p-6 flex sm:flex-col items-center sm:text-center gap-4"
+              className="relative w-full h-full cursor-pointer group rounded-2xl overflow-hidden transition-all duration-300 border-2 border-brand-DEFAULT/60 hover:border-brand-DEFAULT bg-white/95 dark:bg-[#141414]/90 hover:bg-white dark:hover:bg-[#1a1a1a] shadow-[0_12px_32px_-6px_rgba(220,38,38,0.16)] hover:shadow-[0_14px_38px_-5px_rgba(220,38,38,0.28)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.65)] dark:hover:shadow-[0_0_32px_rgba(220,38,38,0.3)] backdrop-blur-xl p-5 sm:p-6 flex sm:flex-col items-center sm:text-center gap-4"
               whileHover={{ scale: 1.02, y: -2 }}
               whileTap={{ scale: 0.98 }}
               transition={{ type: 'spring', stiffness: 400, damping: 25 }}
             >
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-brand-DEFAULT/10 border border-brand-DEFAULT/25 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-300">
+              <span className="hidden sm:inline-block rounded-full bg-brand-DEFAULT text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5">
+                Mais fácil
+              </span>
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-brand-DEFAULT/12 border border-brand-DEFAULT/25 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-300">
                 <Compass size={24} className="text-brand-DEFAULT" />
               </div>
               <div className="flex-1 text-left sm:text-center min-w-0">
-                <div className="font-sans font-semibold text-base sm:text-lg text-stone-900 dark:text-neutral-100 group-hover:text-brand-DEFAULT transition-colors leading-tight">
-                  Guiado
+                <div className="flex items-center gap-2 sm:justify-center">
+                  <span className="font-sans font-bold text-base sm:text-lg text-stone-900 dark:text-neutral-100 group-hover:text-brand-DEFAULT transition-colors leading-tight">
+                    Guiado
+                  </span>
+                  <span className="sm:hidden rounded-full bg-brand-DEFAULT text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5">
+                    Mais fácil
+                  </span>
                 </div>
                 <div className="text-xs sm:text-sm text-stone-500 dark:text-neutral-400 mt-1">
-                  Perguntas rápidas
+                  Cardápio visual passo a passo
                 </div>
               </div>
-              <ArrowRight size={18} className="sm:hidden text-stone-400 dark:text-neutral-500 group-hover:text-brand-DEFAULT shrink-0" />
+              <ArrowRight size={18} className="sm:hidden text-brand-DEFAULT shrink-0" />
             </motion.button>
 
             {/* Opção 2: Completo */}

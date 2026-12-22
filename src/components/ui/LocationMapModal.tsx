@@ -24,10 +24,11 @@ interface LocationMapModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectLocation: (address: string) => void;
+  onSkip?: () => void;
   initialAddress?: string;
 }
 
-const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, onSelectLocation, initialAddress }) => {
+const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, onSelectLocation, onSkip, initialAddress }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
@@ -76,9 +77,10 @@ const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, on
                 const initialLng = -35.2227;
 
                 const map = L.map(mapContainerRef.current, {
-                    zoomControl: true,
+                    zoomControl: false,
                     attributionControl: false
                 }).setView([initialLat, initialLng], 14);
+                L.control.zoom({ position: 'bottomright' }).addTo(map);
                 
                 // 2. TileLayer: Google Maps Roadmap (100% gratuito, sem necessidade de chave paga, ultrarrápido)
                 const googleRoadmap = L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
@@ -271,7 +273,7 @@ const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, on
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -323,9 +325,21 @@ const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, on
                         value={currentAddress}
                         onChange={(e) => setCurrentAddress(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder="Ex: Ponta Negra, Natal (Pesquisa auto em 4s...)"
+                        placeholder="Ex: Ponta Negra, Natal..."
                         className="w-full bg-transparent text-sm text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-neutral-500 outline-none h-full py-1"
                     />
+
+                    {currentAddress && currentAddress !== "Carregando posição..." && (
+                        <button
+                            type="button"
+                            onClick={() => setCurrentAddress('')}
+                            className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-white rounded-md transition-colors"
+                            title="Limpar endereço"
+                            aria-label="Limpar endereço"
+                        >
+                            <X size={15} />
+                        </button>
+                    )}
 
                     <button 
                         onClick={() => handleSearch()}
@@ -338,18 +352,29 @@ const LocationMapModal: React.FC<LocationMapModalProps> = ({ isOpen, onClose, on
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-stone-200/80 dark:border-white/10 bg-white dark:bg-neutral-900 z-10 flex justify-end gap-3">
-                <Button variant="secondary" onClick={onClose} size="sm">Cancelar</Button>
-                <Button 
-                    variant="primary" 
-                    onClick={handleConfirm} 
-                    size="sm"
-                    className="shadow-[0_0_15px_rgba(220,38,38,0.4)]"
-                    disabled={isLoading}
-                >
-                    <Check size={16} className="mr-2" />
-                    Confirmar Local
-                </Button>
+            <div className="p-4 border-t border-stone-200/80 dark:border-white/10 bg-white dark:bg-neutral-900 z-10 flex flex-wrap items-center justify-between gap-3">
+                {onSkip ? (
+                    <button
+                        type="button"
+                        onClick={onSkip}
+                        className="text-xs sm:text-sm font-semibold text-stone-500 hover:text-stone-900 dark:text-neutral-400 dark:hover:text-white underline underline-offset-4 cursor-pointer"
+                    >
+                        Ainda não sei o local
+                    </button>
+                ) : <span />}
+                <div className="flex items-center gap-2.5 ml-auto">
+                    <Button variant="secondary" onClick={onClose} size="sm">Cancelar</Button>
+                    <Button 
+                        variant="primary" 
+                        onClick={handleConfirm} 
+                        size="sm"
+                        className="shadow-[0_0_15px_rgba(220,38,38,0.4)]"
+                        disabled={isLoading || !currentAddress || currentAddress.trim().length < 3}
+                    >
+                        <Check size={16} className="mr-2" />
+                        Confirmar Local
+                    </Button>
+                </div>
             </div>
           </motion.div>
         </div>

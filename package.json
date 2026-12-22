@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node -e \"const fs = require('fs'); const routes = ['inicio', 'orcamento', 'orcamentos', 'resumo', 'sucesso', 'portfolio', 'produtora']; if(fs.existsSync('dist/index.html')) { fs.copyFileSync('dist/index.html', 'dist/404.html'); routes.forEach(r => { fs.copyFileSync('dist/index.html', 'dist/' + r + '.html'); const dir = 'dist/' + r; if(!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true }); fs.copyFileSync('dist/index.html', dir + '/index.html'); }); }\"",
+    "build": "vite build && node -e \"const fs = require('fs'); const path = require('path'); const routes = ['inicio', 'orcamento', 'orcamento/modo', 'orcamento/como-funciona', 'como-funciona', 'orcamento/guiado', 'guiado', 'orcamentos', 'resumo', 'sucesso', 'portfolio', 'produtora']; if(fs.existsSync('dist/index.html')) { fs.copyFileSync('dist/index.html', 'dist/404.html'); routes.forEach(r => { const htmlTarget = 'dist/' + r + '.html'; fs.mkdirSync(path.dirname(htmlTarget), { recursive: true }); fs.copyFileSync('dist/index.html', htmlTarget); const dir = 'dist/' + r; if(!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true }); fs.copyFileSync('dist/index.html', dir + '/index.html'); }); }\"",
     "preview": "vite preview"
   },
   "dependencies": {

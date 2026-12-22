@@ -24,9 +24,11 @@ Aplicação web SPA da **EA REC Mídia** que reúne o **Simulador Interativo de 
 
 | Rota | Descrição |
 | :--- | :--- |
-| `/` | Tela inicial de boas-vindas (*Como funciona*) |
-| `/inicio` | Hub principal com acesso ao simulador e à produtora |
-| `/orcamento` | Configurador interativo de orçamento, resumo e envio |
+| `/` e `/inicio` | Hub principal com acesso ao simulador e à produtora |
+| `/orcamento/modo` | Seletor entre **Orçamento Guiado** (cardápio visual) e **Completo** |
+| `/orcamento/guiado` | Orçamento guiado estilo totem (ocasião → pacote → extras → envio) |
+| `/orcamento/como-funciona` | Guia passo a passo exibido antes do **Orçamento Completo** |
+| `/orcamento` | Configurador completo de orçamento, resumo e envio |
 | `/portfolio` | Vitrine audiovisual de produções |
 | `/produtora` | Experiência WebGL 3D da produtora |
 

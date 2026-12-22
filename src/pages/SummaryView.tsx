@@ -213,7 +213,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="min-h-screen py-8 px-4 md:px-8 relative z-10 flex flex-col items-center"
+            className="min-h-screen pt-16 pb-8 px-4 md:px-8 relative z-10 flex flex-col items-center"
         >
              <motion.div className="w-full max-w-6xl mx-auto" variants={staggerContainer} initial="hidden" animate="visible">
                 
